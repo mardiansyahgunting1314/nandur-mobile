@@ -14,7 +14,7 @@ const _localHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
 const demoBuild = bool.fromEnvironment('DEMO');
 
 /// Harus sama dengan `version` di pubspec.yaml (diuji di test/queue_test.dart).
-const appVersion = '0.2.0+3';
+const appVersion = '0.2.0+4';
 
 /// Alamat jaringan rumah/kantor: 10.x.x.x, 172.16-31.x.x, 192.168.x.x.
 bool isPrivateLan(String host) {

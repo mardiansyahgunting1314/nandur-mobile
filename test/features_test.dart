@@ -145,6 +145,20 @@ void main() {
       await accessible(tester);
     });
 
+    testWidgets('tombol Kembali Android mundur satu langkah, tidak menutup aplikasi', (tester) async {
+      await start(tester, demo: true);
+      await tap(tester, find.text('Belum punya akun? Daftar'));
+      await tap(tester, find.text('Mengelola kebun'));
+      await tap(tester, find.text('Lanjut'));
+      expect(find.text('Langkah 2 dari 2'), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Langkah 1 dari 2'), findsOneWidget);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Lupa kata sandi?'), findsOneWidget);
+    });
+
     testWidgets('daftar dua langkah: pilih tujuan, lalu data diri dengan syarat kata sandi tercentang', (tester) async {
       await start(tester);
       await tap(tester, find.text('Belum punya akun? Daftar'));
@@ -427,7 +441,7 @@ void main() {
       await start(tester, as: FakeServer.farmer, demo: true);
       await tap(tester, find.text('Akun'));
       await tap(tester, find.text('Debug'));
-      expect(find.text('0.2.0+3'), findsOneWidget);
+      expect(find.text(appVersion), findsOneWidget);
       expect(find.text('${FakeServer.base}'), findsOneWidget);
       expect(find.text('Petani'), findsOneWidget);
       expect(find.textContaining('GET /tasks 200'), findsOneWidget);
@@ -435,7 +449,7 @@ void main() {
       await tap(tester, find.text('Tes sambungan'));
       expect(find.textContaining(RegExp('Tersambung, [0-9]+ milidetik|Gagal: ')), findsOneWidget);
       await tap(tester, find.text('Salin info debug'));
-      expect(copied, contains('NANDUR 0.2.0+3'));
+      expect(copied, contains('NANDUR $appVersion'));
       expect(copied, contains('Antrean laporan: 0 menunggu, 0 draf, 0 gagal'));
       final t = tokens.value!;
       for (final secret in [t.access, t.refresh, 'password', 'Bearer', 'petani@nandur.test']) {

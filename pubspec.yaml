@@ -1,7 +1,7 @@
 name: nandur
 description: "NANDUR: tanam pohon bersama petani"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 0.2.0+3
+version: 0.2.0+4
 
 environment:
   sdk: ^3.14.0

@@ -119,17 +119,22 @@ class _NandurAppState extends State<NandurApp> with WidgetsBindingObserver {
         device: _device,
         demoLogin: widget.demoLogin,
         serverSetting: widget.serverSetting,
-        child: Navigator(
-          key: _nav,
-          onGenerateRoute: (_) => MaterialPageRoute(
-            builder: (_) => ListenableBuilder(
-              listenable: _session,
-              builder: (context, _) {
-                final u = _session.user;
-                if (_session.state != SessionState.signedIn || u == null) return const LoginScreen();
-                if (u.role == 'ADMIN') return const AdminNotice();
-                return HomeShell(key: ValueKey(u.id), user: u);
-              },
+        // Tombol Kembali Android hanya sampai ke navigator terluar. Teruskan ke navigator di dalam,
+        // kalau tidak, Kembali menutup aplikasi dan isian yang sedang dibuka hilang.
+        child: NavigatorPopHandler(
+          onPopWithResult: (_) => _nav.currentState?.maybePop(),
+          child: Navigator(
+            key: _nav,
+            onGenerateRoute: (_) => MaterialPageRoute(
+              builder: (_) => ListenableBuilder(
+                listenable: _session,
+                builder: (context, _) {
+                  final u = _session.user;
+                  if (_session.state != SessionState.signedIn || u == null) return const LoginScreen();
+                  if (u.role == 'ADMIN') return const AdminNotice();
+                  return HomeShell(key: ValueKey(u.id), user: u);
+                },
+              ),
             ),
           ),
         ),
@@ -214,16 +219,19 @@ class _OpeningScreenState extends State<OpeningScreen> with SingleTickerProvider
           animation: _c,
           builder: (context, _) {
             final words = ((_c.value - 0.7) / 0.3).clamp(0.0, 1.0);
-            return Column(mainAxisSize: MainAxisSize.min, children: [
-              NandurMark(size: 160, progress: _c.value, onDark: true),
-              const SizedBox(height: 20),
-              Opacity(opacity: words, child: const NandurWordmark(height: 36)),
-              const SizedBox(height: 12),
-              Opacity(
-                opacity: words,
-                child: Text('Tanam pohon bersama petani', style: T.body.copyWith(color: C.putih)),
-              ),
-            ]);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NandurMark(size: 160, progress: _c.value, onDark: true),
+                const SizedBox(height: 20),
+                Opacity(opacity: words, child: const NandurWordmark(height: 36)),
+                const SizedBox(height: 12),
+                Opacity(
+                  opacity: words,
+                  child: Text('Tanam pohon bersama petani', style: T.body.copyWith(color: C.putih)),
+                ),
+              ],
+            );
           },
         ),
       ),
