@@ -5,6 +5,8 @@ name: Rilis APK demo
 on:
   push:
     tags: ['v*']
+  # Uji coba tanpa menerbitkan: APK hanya dilampirkan ke run.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,10 +18,11 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      # JDK 21: lint Android berhenti dengan NoSuchMethodError pada JDK 17 saat memeriksa image_picker.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -62,7 +65,15 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/nandur-release.jks"
 
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: nandur-demo
+          path: nandur-demo-*.apk
+          retention-days: 7
+
       - name: Lampirkan ke GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
