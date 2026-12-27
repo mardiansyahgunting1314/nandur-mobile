@@ -30,7 +30,7 @@ abstract final class T {
   static const strong = TextStyle(fontFamily: _isi, fontSize: 16, height: 1.45, color: C.tinta, fontWeight: FontWeight.w600);
   static const title = TextStyle(fontFamily: _isi, fontSize: 17, height: 1.35, color: C.tinta, fontWeight: FontWeight.w600);
   static const muted = TextStyle(fontFamily: _isi, fontSize: 16, height: 1.45, color: C.lumut);
-  static const small = TextStyle(fontFamily: _isi, fontSize: 13, height: 1.4, color: C.lumut);
+  static const small = TextStyle(fontFamily: _isi, fontSize: 14, height: 1.4, color: Color(0xFF46544C));
   static const label = TextStyle(fontFamily: _isi, fontSize: 15, height: 1.35, color: C.tinta, fontWeight: FontWeight.w600);
 }
 
