@@ -5,6 +5,8 @@ import 'package:nandur/core/api.dart';
 import 'package:nandur/core/local_store.dart';
 import 'package:nandur/core/report_queue.dart';
 import 'package:nandur/ui/brand.dart';
+import 'package:nandur/screens/market.dart';
+import 'package:nandur/core/models.dart';
 
 import 'support/fake_server.dart';
 
@@ -426,5 +428,20 @@ void main() {
     expect(find.bySemanticsLabel('Foto pohon (belum ada foto)'), findsOneWidget);
     expect(tester.getSemantics(find.byType(GrowthRings)).flagsCollection.isImage, isTrue);
     handle.dispose();
+  });
+
+  testWidgets('daftar pesanan rata kiri walau panjang teksnya berbeda', (tester) async {
+    Order order(String id, String title, String status) => Order({
+          'id': id, 'quantity': 5, 'total': 50000, 'status': status,
+          'listing': {'id': 'l$id', 'title': title, 'unit': 'kg'},
+        });
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Column(children: [
+      OrderRow(order: order('1', 'Jati', 'PENDING'), seller: false, onChanged: () async {}),
+      OrderRow(order: order('2', 'Kelengkeng segar pilihan dari kebun', 'COMPLETED'), seller: false, onChanged: () async {}),
+    ]))));
+    expect(tester.getTopLeft(find.text('Jati')).dx, 0);
+    expect(tester.getTopLeft(find.text('Kelengkeng segar pilihan dari kebun')).dx, 0);
   });
 }

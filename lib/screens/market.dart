@@ -178,6 +178,9 @@ class _ListingScreenState extends State<ListingScreen> {
             child: TextField(
                 controller: _address,
                 maxLines: 3,
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(helperText: 'Jalan, desa, kecamatan, kabupaten.')),
           ),
@@ -268,6 +271,7 @@ class _OrderRowState extends State<OrderRow> {
           child: const Text('Batalkan pesanan'));
     }
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.garis))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
