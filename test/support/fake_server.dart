@@ -237,10 +237,21 @@ class FakeServer {
       lands.add({...b, 'id': 'land-${lands.length + 1}', 'ownerId': uid, 'status': 'DRAFT'});
       return _json(201, {'data': lands.last});
     }
+    final landPatch = RegExp(r'^/lands/([^/]+)$').firstMatch(path);
+    if (landPatch != null && req.method == 'PATCH') {
+      final l = lands.firstWhere((l) => l['id'] == landPatch.group(1));
+      if (l['status'] != 'DRAFT' && l['status'] != 'REJECTED') {
+        return _err(409, 'INVALID_STATE', 'Lahan yang sedang ditinjau atau sudah lolos tidak bisa diubah.');
+      }
+      l.addAll(body());
+      return _ok(l);
+    }
     final submit = RegExp(r'^/lands/([^/]+)/submit$').firstMatch(path);
     if (submit != null) {
       final l = lands.firstWhere((l) => l['id'] == submit.group(1));
-      l['status'] = 'SUBMITTED';
+      l
+        ..['status'] = 'SUBMITTED'
+        ..['rejectionReason'] = null;
       return _ok(l);
     }
     if (path == '/demands' && req.method == 'GET') {

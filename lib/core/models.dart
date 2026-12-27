@@ -54,12 +54,20 @@ class Land {
         areaHa = _d(j['areaHa']),
         elevationM = _i(j['elevationM']),
         status = _s(j['status']),
+        address = _s(j['address']),
+        soilType = _s(j['soilType']),
+        lat = _dn(j['lat']),
+        lng = _dn(j['lng']),
         rejectionReason = _sn(j['rejectionReason']);
-  final String id, name, province, regency, district, status;
+  final String id, name, province, regency, district, status, address, soilType;
+  final double? lat, lng;
   final String? rejectionReason;
   final double areaHa;
   final int elevationM;
   String get place => [regency, province].where((e) => e.isNotEmpty).join(', ');
+
+  /// Belum diajukan atau ditolak: masih bisa diperbaiki pemiliknya.
+  bool get editable => status == 'DRAFT' || status == 'REJECTED';
 }
 
 class Package {

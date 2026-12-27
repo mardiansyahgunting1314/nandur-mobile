@@ -277,6 +277,34 @@ void main() {
       expect(find.text('Sedang diperiksa'), findsOneWidget);
     });
 
+    testWidgets('lahan ditolak: alasan tampil, "Perbaiki" membuka isian lama, lalu diubah dan diajukan ulang', (tester) async {
+      server.lands.add({
+        'id': 'land-9', 'ownerId': 'u-petani', 'status': 'REJECTED', 'rejectionReason': 'Luas tidak sesuai sertifikat',
+        'name': 'Kebun Lama', 'province': 'Jawa Tengah', 'regency': 'Wonosobo', 'district': 'Kejajar', 'address': 'Dekat balai desa',
+        'areaHa': 2, 'elevationM': 700, 'soilType': 'Vulkanik', 'lat': -7.36, 'lng': 109.9,
+        'documents': [{'type': 'SERTIFIKAT', 'uploadId': 'up-lama'}],
+      });
+      await start(tester, as: FakeServer.farmer);
+      await tap(tester, find.text('Kebun'));
+      await tap(tester, find.text('Lahan saya'));
+      expect(find.textContaining('Alasan: Luas tidak sesuai sertifikat'), findsOneWidget);
+      await accessible(tester);
+      await tap(tester, find.text('Perbaiki'));
+      expect(find.text('Kebun Lama'), findsOneWidget, reason: 'isian lama sudah terisi');
+      expect(find.textContaining('Alasan ditolak: Luas tidak sesuai sertifikat'), findsOneWidget);
+      await tap(tester, find.text('Lanjut'));
+      await type(tester, 'Luas lahan', '1,5');
+      await tap(tester, find.text('Lanjut'));
+      await accessible(tester);
+      await tap(tester, find.text('Ajukan ulang'));
+      expect(server.lands, hasLength(1), reason: 'tidak membuat lahan kedua');
+      expect(server.lands.single['areaHa'], 1.5);
+      expect(server.lands.single['status'], 'SUBMITTED');
+      expect((server.lands.single['documents'] as List).single['uploadId'], 'up-lama', reason: 'dokumen lama tidak terhapus');
+      expect(find.text('Perbaiki'), findsNothing);
+      expect(find.text('Sedang diperiksa'), findsOneWidget);
+    });
+
     testWidgets('penanam membuka Lahan saya dari Akun', (tester) async {
       await start(tester, as: FakeServer.investor);
       await tap(tester, find.text('Akun'));

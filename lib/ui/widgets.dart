@@ -135,6 +135,20 @@ class AppPage extends StatelessWidget {
       children: body,
     );
     if (onRefresh != null) list = RefreshIndicator(onRefresh: onRefresh!, color: C.daun700, child: list);
+    if (bottom != null) {
+      // Isi memudar sebelum tombol bawah, supaya lembar kaca tidak terpotong tajam.
+      // Isian terakhir tetap utuh: daftar punya jarak bawah 24, sama dengan tinggi pudar.
+      list = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          stops: [0, 1 - 24 / (r.height < 48 ? 48 : r.height), 1],
+        ).createShader(r),
+        child: list,
+      );
+    }
     final page = Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(

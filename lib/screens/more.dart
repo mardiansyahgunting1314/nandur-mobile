@@ -108,8 +108,8 @@ class LandsScreen extends StatefulWidget {
 class _LandsScreenState extends State<LandsScreen> {
   final _loader = GlobalKey<LoaderState<List<Land>>>();
 
-  Future<void> _add() async {
-    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LandForm()));
+  Future<void> _add([Land? fix]) async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LandForm(land: fix)));
     if (ok == true && mounted) {
       toast(context, 'Lahan sudah diajukan. Kami kabari setelah diperiksa.');
       _loader.currentState?.reload();
@@ -142,9 +142,13 @@ class _LandsScreenState extends State<LandsScreen> {
                   title: l.name,
                   subtitle: [
                     '${num1(l.areaHa)} ha${l.place.isEmpty ? '' : ', ${l.place}'}',
-                    if (l.status == 'REJECTED' && l.rejectionReason != null) 'Catatan: ${l.rejectionReason}',
+                    if (l.editable) landStatusLabel(l.status),
+                    if (l.status == 'REJECTED' && l.rejectionReason != null) 'Alasan: ${l.rejectionReason}',
                   ].join('\n'),
-                  trailing: StatusBadge(landStatusLabel(l.status), tone: _statusTone(l.status)),
+                  // Ditolak atau belum diajukan: satu tombol untuk memperbaiki dan mengajukan ulang.
+                  trailing: l.editable
+                      ? TextButton(onPressed: () => _add(l), child: const Text('Perbaiki'))
+                      : StatusBadge(landStatusLabel(l.status), tone: _statusTone(l.status)),
                 ),
             ]);
           },
@@ -155,8 +159,10 @@ class _LandsScreenState extends State<LandsScreen> {
 }
 
 /// Ajukan lahan, tiga langkah pendek: 1) Di mana? 2) Seperti apa? 3) Foto dan dokumen.
+/// Dengan [land]: memperbaiki lahan yang ditolak atau belum diajukan, isian lama sudah terisi.
 class LandForm extends StatefulWidget {
-  const LandForm({super.key});
+  const LandForm({super.key, this.land});
+  final Land? land;
   @override
   State<LandForm> createState() => _LandFormState();
 }
@@ -177,6 +183,25 @@ class _LandFormState extends State<LandForm> {
   String? _landId; // sudah tersimpan di server; kirim ulang tidak membuat lahan kedua
   String? _error;
   bool _busy = false;
+
+  bool get _fixing => widget.land != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final l = widget.land;
+    if (l == null) return;
+    _landId = l.id;
+    _name.text = l.name;
+    _province.text = l.province;
+    _regency.text = l.regency;
+    _district.text = l.district;
+    _address.text = l.address;
+    _area.text = num1(l.areaHa);
+    _elevation.text = '${l.elevationM}';
+    _soil = l.soilType.isEmpty ? null : l.soilType;
+    if (l.lat != null && l.lng != null) _at = (l.lat!, l.lng!);
+  }
 
   @override
   void dispose() {
@@ -213,7 +238,7 @@ class _LandFormState extends State<LandForm> {
       if (_elevation.text.trim().isEmpty) return 'Isi perkiraan ketinggian lahan, misalnya 700.';
       if (_soil == null) return 'Pilih jenis tanah yang paling mirip.';
     } else {
-      if (_certId == null) return 'Foto dulu sertifikat atau surat bukti lahan.';
+      if (_certId == null && !_fixing) return 'Foto dulu sertifikat atau surat bukti lahan.';
     }
     return null;
   }
@@ -250,24 +275,31 @@ class _LandFormState extends State<LandForm> {
     final api = AppScope.of(context).api;
     final nav = Navigator.of(context);
     try {
-      if (_landId == null) {
-        final land = await api.post('/lands', body: {
-          'name': _name.text.trim(),
-          'province': _province.text.trim(),
-          'regency': _regency.text.trim(),
-          'district': _district.text.trim(),
-          'address': _address.text.trim(),
-          'areaHa': parseNum(_area.text),
-          'elevationM': int.parse(_elevation.text.trim()),
-          'soilType': _soil,
-          'lat': _at!.$1,
-          'lng': _at!.$2,
-          'photoIds': [?_photoId],
-          'documents': [
-            {'type': 'SERTIFIKAT', 'uploadId': _certId},
-            if (_ktpId != null) {'type': 'KTP', 'uploadId': _ktpId},
-          ],
+      final fields = {
+        'name': _name.text.trim(),
+        'province': _province.text.trim(),
+        'regency': _regency.text.trim(),
+        'district': _district.text.trim(),
+        'address': _address.text.trim(),
+        'areaHa': parseNum(_area.text),
+        'elevationM': int.parse(_elevation.text.trim()),
+        'soilType': _soil,
+        'lat': _at!.$1,
+        'lng': _at!.$2,
+      };
+      final documents = [
+        if (_certId != null) {'type': 'SERTIFIKAT', 'uploadId': _certId},
+        if (_ktpId != null) {'type': 'KTP', 'uploadId': _ktpId},
+      ];
+      if (_fixing) {
+        // Foto dan dokumen lama tetap dipakai kecuali diganti di langkah 3.
+        await api.patch('/lands/$_landId', body: {
+          ...fields,
+          if (_photoId != null) 'photoIds': [_photoId],
+          if (documents.isNotEmpty) 'documents': documents,
         });
+      } else if (_landId == null) {
+        final land = await api.post('/lands', body: {...fields, 'photoIds': [?_photoId], 'documents': documents});
         _landId = land is Map ? '${land['id']}' : null;
       }
       if (_landId == null) throw ApiException(502, 'BAD_RESPONSE', 'Jawaban server tidak dikenali. Coba lagi.');
@@ -288,6 +320,11 @@ class _LandFormState extends State<LandForm> {
     final body = switch (_step) {
       0 => [
           Semantics(header: true, child: const Text('Lahan di mana?', style: T.h1)),
+          if (widget.land?.rejectionReason != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Notice('Alasan ditolak: ${widget.land!.rejectionReason}', icon: Icons.info_outline),
+            ),
           _input('Nama lahan', _name, helper: 'Contoh: Kebun Lereng Timur'),
           _input('Provinsi', _province, caps: TextCapitalization.words),
           _input('Kabupaten atau kota', _regency, caps: TextCapitalization.words),
@@ -316,12 +353,12 @@ class _LandFormState extends State<LandForm> {
           const Text('Dokumen hanya dilihat petugas pemeriksa.', style: T.muted),
           _UploadRow(
               title: 'Sertifikat atau surat bukti lahan',
-              hint: 'Wajib. Foto halaman depannya.',
+              hint: _fixing ? 'Yang lama tetap dipakai. Ketuk untuk mengganti.' : 'Wajib. Foto halaman depannya.',
               uploadId: _certId,
               onUploaded: (id) => setState(() => _certId = id)),
           _UploadRow(
               title: 'Foto lahan',
-              hint: 'Boleh dilewati.',
+              hint: _fixing ? 'Yang lama tetap dipakai. Ketuk untuk mengganti.' : 'Boleh dilewati.',
               public: true,
               uploadId: _photoId,
               onUploaded: (id) => setState(() => _photoId = id)),
@@ -343,7 +380,7 @@ class _LandFormState extends State<LandForm> {
         topLabel: 'Langkah ${_step + 1} dari 3',
         thick: true,
         scrollKey: ValueKey(_step),
-        bottom: PrimaryButton(_step == 2 ? 'Ajukan lahan' : 'Lanjut', busy: _busy, onPressed: _next),
+        bottom: PrimaryButton(_step == 2 ? (_fixing ? 'Ajukan ulang' : 'Ajukan lahan') : 'Lanjut', busy: _busy, onPressed: _next),
         children: [...body, ErrorText(_error)],
       ),
     );
@@ -680,13 +717,25 @@ class _CareGuideScreenState extends State<CareGuideScreen> {
                     ),
                     if (_open == i.id)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Column(children: [
-                          if (i.benefit.isNotEmpty) InfoRow('Manfaat', i.benefit),
-                          if (i.dosage.isNotEmpty) InfoRow('Takaran', i.dosage),
-                          if (i.method.isNotEmpty) InfoRow('Cara pakai', i.method),
-                          if (i.timing.isNotEmpty) InfoRow('Waktu', i.timing),
-                          if (i.priceNote.isNotEmpty) InfoRow('Kisaran harga', i.priceNote),
+                        padding: const EdgeInsets.only(top: 4, bottom: 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (final (label, value) in [
+                            ('Manfaat', i.benefit),
+                            ('Takaran', i.dosage),
+                            ('Cara pakai', i.method),
+                            ('Waktu', i.timing),
+                            ('Kisaran harga', i.priceNote),
+                          ])
+                            if (value.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: MergeSemantics(
+                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(label, style: T.small),
+                                    Text(value, style: T.body),
+                                  ]),
+                                ),
+                              ),
                         ]),
                       ),
                   ],
