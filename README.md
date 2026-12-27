@@ -1,0 +1,140 @@
+# NANDUR Mobile
+
+Aplikasi Flutter untuk NANDUR (nandur = tanam): penanam membiayai pohon, petani menanam dan
+melapor, pembeli membeli hasil panen. Satu kode untuk Android dan iOS.
+
+Ini **demo**. Semua data fiktif dan pembayaran adalah simulasi: tidak ada uang yang berpindah.
+
+| Pohon saya (penanam) | Tugas (petani) | Laporan, satu pertanyaan per langkah |
+| --- | --- | --- |
+| ![Pohon saya](docs/screenshots/02-pohon-saya.png) | ![Tugas](docs/screenshots/06-tugas-petani.png) | ![Laporan](docs/screenshots/07-laporan-foto.png) |
+
+## Mencoba demo
+
+1. Jalankan server di repo `nandur-api`: `npm run demo` (port 4000).
+2. Jalankan aplikasi (lihat "Menjalankan" di bawah) dan ketuk **Masuk dengan akun demo**.
+   Akun demo: `demo@nandor.com`, kata sandi `password123`.
+3. Sebagai **Penanam**: buka satu kebun di "Pohon saya" untuk melihat Lingkar Tahun, kabar dari
+   petani, dan peta pohon. Di tab "Tanam" pilih paket, tentukan jumlah pohon, lihat biaya dari
+   server, setujui, lalu bayar (simulasi).
+4. Tab "Akun", **Ganti peran**, pilih **Petani**: buka satu tugas, jawab lima langkah laporan
+   (kegiatan, kebun, foto, kondisi, periksa), lalu kirim. Matikan Wi-Fi sebelum mengirim untuk
+   melihat laporan menunggu di HP dan terkirim sendiri saat sinyal kembali. Di tab "Kebun" catat
+   panen lalu jual.
+5. **Ganti peran** ke **Pembeli**: beli dari "Pasar", lihat di "Pesanan". Kembali jadi Petani
+   untuk menerima dan mengirim pesanan, lalu jadi Pembeli lagi untuk menyelesaikannya.
+
+Tiap peran adalah pengguna berbeda di server, jadi laporan yang masih menunggu tetap milik akun
+petani dan tidak pernah dikirim atau ditampilkan di akun lain. Peran Admin hanya ada di web.
+
+## Menjalankan
+
+Butuh Flutter 3.50.1 (stable).
+
+```sh
+flutter pub get
+flutter run                       # emulator Android, memakai http://10.0.2.2:4000/v1
+flutter run -d chrome             # pratinjau web, memakai http://localhost:4000/v1
+flutter run --dart-define=API_BASE_URL=https://api.contoh.id/v1
+```
+
+Alamat server:
+
+| Build | Alamat bawaan | Aturan |
+| --- | --- | --- |
+| Debug, emulator Android | `http://10.0.2.2:4000/v1` | http hanya ke localhost / 10.0.2.2 |
+| Debug, simulator iOS dan web | `http://localhost:4000/v1` | sama |
+| Rilis biasa | wajib `--dart-define=API_BASE_URL=https://...` | https saja |
+| Rilis demo (`--dart-define=DEMO=true`) | diatur di layar masuk, "Alamat server" | https, atau http hanya ke localhost, 10.0.2.2, dan alamat Wi-Fi lokal (10.x, 172.16-31.x, 192.168.x) |
+
+Pratinjau web hanya untuk melihat tampilan: draf laporan di web tidak disimpan ke disk.
+
+## Uji
+
+```sh
+flutter analyze
+flutter test --concurrency=4
+# Alur demo lengkap ke server sungguhan (mengubah data demo server itu):
+NANDUR_E2E_URL=http://127.0.0.1:4000/v1 flutter test test/real_api_test.dart
+```
+
+## APK rilis (demo)
+
+Kunci tanda tangan tidak ada di repo. Build rilis membaca dua variabel lingkungan dan **gagal
+dengan pesan jelas** bila tidak ada; tidak pernah memakai kunci debug.
+
+```sh
+export NANDUR_KEYSTORE_FILE="$HOME/nandur-keys/nandur-release.jks"   # alias: nandur
+export NANDUR_KEYSTORE_PASSWORD="$(cat "$HOME/nandur-keys/password.txt")"
+flutter build apk --release --dart-define=DEMO=true
+# hasil: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Memasang di HP: salin APK, pasang, buka. Di layar masuk ketuk **Alamat server**, isi alamat
+komputer yang menjalankan server (misalnya `192.168.1.10:4000`), ketuk **Coba sambungan**, lalu
+**Simpan**. Server harus mendengarkan di jaringan, bukan hanya di 127.0.0.1 (lihat README
+`nandur-api`), dan HP harus di Wi-Fi yang sama.
+
+Rilis lewat GitHub: dorong tag `v*` (misalnya `v0.1.0`). Workflow `release.yml` membangun APK
+demo, memeriksa tanda tangannya, dan melampirkannya ke GitHub Release. Isi dulu dua secret repo:
+
+- `NANDUR_KEYSTORE_BASE64`: isi berkas `.jks` dalam base64 (`base64 -i nandur-release.jks | pbcopy`)
+- `NANDUR_KEYSTORE_PASSWORD`
+
+Jaga berkas kunci dan kata sandinya. Kalau hilang, pembaruan aplikasi tidak bisa dipasang di
+atas versi lama.
+
+## iOS: belum diverifikasi
+
+Folder `ios/` sudah disiapkan (bundle id `id.nandur.app`, nama NANDUR, ikon, layar pembuka
+#12372A, teks izin kamera, galeri, dan lokasi dalam bahasa Indonesia, ATS ketat kecuali jaringan
+lokal), tetapi **belum pernah dibangun atau dijalankan** karena Xcode belum terpasang di mesin
+pembuat. Anggap belum teruji. Setelah Xcode dan CocoaPods terpasang:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -runFirstLaunch
+brew install cocoapods            # atau: sudo gem install cocoapods
+flutter doctor                    # pastikan bagian Xcode hijau
+flutter run -d ios                # simulator, memakai http://localhost:4000/v1
+flutter build ipa --dart-define=API_BASE_URL=https://...   # butuh akun Apple Developer
+```
+
+Yang perlu dicek saat itu: kamera dan izin, lokasi, Keychain (token), geser-kembali di alur
+laporan (draf harus tetap ada), area aman di HP berponi, dan tata letak iPad (navigasi samping).
+
+## Belum dikerjakan
+
+Sengaja tidak ada di navigasi demo ini:
+
+- Pengajuan lahan dengan dokumen, dan verifikasi identitas petani
+- Penandaan pohon satu per satu dengan GPS
+- Panduan perawatan, dan lahan milik penanam sendiri
+- Permintaan pembeli
+- Dana dan riwayat bagi hasil penanam
+- Pemberitahuan (push), kompresi foto sebelum unggah, kirim di latar belakang saat aplikasi tertutup
+- Build dan uji iOS (lihat di atas); uji di HP Android sungguhan bersama petani
+
+## Susunan kode
+
+```
+lib/core/      config (aturan alamat server), api (token, satu refresh bersama), session,
+               report_queue (draf dan antrean per akun), local_store, device (kamera, lokasi)
+lib/ui/        theme, brand (logo, Lingkar Tahun, ilustrasi pengganti foto), widgets
+lib/screens/   auth, shell (tab per peran), report_flow, farmer, investor, market
+test/          queue_test (antrean, idempoten, refresh, per akun), app_test (alur, 200%, aksesibilitas)
+tools/ikon.py  membuat ulang ikon dan layar pembuka Android, iOS, web dari assets/logo/
+```
+
+Tanpa paket state management: `ChangeNotifier` dan `InheritedWidget`. Paket: `http`,
+`flutter_secure_storage`, `path_provider`, `image_picker`, `geolocator`.
+
+Keamanan dan data: token di penyimpanan aman perangkat (Keystore / Keychain); satu refresh untuk
+semua permintaan bersamaan karena server mencabut sesi bila refresh token dipakai ulang; draf
+dan foto disalin ke folder aplikasi per akun; tiap laporan punya `clientId` sehingga kirim ulang
+tidak membuat laporan dobel; `allowBackup` dimatikan.
+
+Huruf Bricolage Grotesque dan Plus Jakarta Sans dibundel di `assets/fonts/` dengan lisensi OFL
+(teks lisensi di folder yang sama). Tidak ada huruf yang diunduh saat aplikasi berjalan.
+
+Dokumen: [desain](docs/DESAIN.md), [kontrak API](docs/KONTRAK-API.md), [prinsip HCI dan ujinya](docs/HCI.md).

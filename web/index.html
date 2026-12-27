@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NANDUR: tanam pohon bersama petani">
+  <meta name="theme-color" content="#12372A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NANDUR">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>NANDUR</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { height: 100%; margin: 0; background: #12372A; }
+    #pembuka { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #12372A; }
+  </style>
+</head>
+<body>
+  <!-- Halaman muat: sama dengan layar pembuka aplikasi (logo dari assets/logo/mark-terbalik.svg). -->
+  <div id="pembuka"><svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="NANDUR"><title>NANDUR</title><path d="M38 54A12 12 0 0 0 62 54" fill="none" stroke="#7DBE9C" stroke-width="6" stroke-linecap="round"/><path d="M27 54A23 23 0 0 0 73 54" fill="none" stroke="#7DBE9C" stroke-width="6" stroke-linecap="round"/><path d="M16 54A34 34 0 0 0 84 54" fill="none" stroke="#7DBE9C" stroke-width="6" stroke-linecap="round"/><path d="M50 54V47" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M50 44C50 24 62 11 83 11C83 32 71 44 50 44Z" fill="#E3A92B"/><path d="M50 50C50 35 40 25 22 25C22 41 32 50 50 50Z" fill="#FFFFFF"/></svg>
+</div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('pembuka');
+      if (el) el.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
