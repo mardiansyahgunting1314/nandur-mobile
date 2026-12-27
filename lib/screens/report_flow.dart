@@ -24,10 +24,13 @@ IconData activityIcon(String a) => switch (a) {
 /// 1) Pohon mana? 2) Apa yang dikerjakan? 3) Foto 4) Ukuran dan kondisi 5) Periksa dan kirim.
 /// Dari tugas, langkah 1 dan 2 sudah terisi. Setiap isian langsung tersimpan sebagai draf di HP.
 class ReportFlow extends StatefulWidget {
-  const ReportFlow({super.key, this.task, this.taskInvestment, this.draft});
+  const ReportFlow({super.key, this.task, this.taskInvestment, this.draft, this.measureMore});
   final FarmTask? task;
   final Investment? taskInvestment;
   final LocalReport? draft;
+
+  /// Ukur pohon contoh berikutnya di kebun yang sama (tanpa memilih kebun dan kegiatan lagi).
+  final Investment? measureMore;
 
   @override
   State<ReportFlow> createState() => _ReportFlowState();
@@ -56,7 +59,7 @@ class _ReportFlowState extends State<ReportFlow> {
     final t = widget.task;
     if (widget.draft != null) {
       r = widget.draft!;
-      _minStep = (r.taskId != null || r.isRevision) ? 2 : 0;
+      _minStep = r.isRevision || (r.taskId != null && !_sample) ? 2 : 0;
     } else {
       r = LocalReport(clientId: newClientId(), createdAt: DateTime.now());
       if (t != null) {
@@ -70,6 +73,21 @@ class _ReportFlowState extends State<ReportFlow> {
           ..activity = t.activity
           ..step = 2;
         _minStep = 2;
+        // Tugas mengukur: satu laporan untuk satu pohon contoh. Laporan ukuran
+        // tanpa pohon akan dianggap server berlaku untuk semua pohon di kebun.
+        if (_sample) {
+          r
+            ..treeName = ''
+            ..step = 0;
+          _minStep = 0;
+        }
+      } else if (widget.measureMore != null) {
+        final inv = widget.measureMore!;
+        r
+          ..investmentId = inv.id
+          ..investmentName = inv.shortName
+          ..activity = 'PENGUKURAN';
+        _minStep = 0;
       } else {
         _minStep = 0;
       }
@@ -116,6 +134,12 @@ class _ReportFlowState extends State<ReportFlow> {
     if (_hasContent || _queue!.byId(r.clientId) != null) await _queue!.save(r);
   }
 
+  /// Mengukur: wajib memilih satu pohon.
+  bool get _sample => r.activity == 'PENGUKURAN';
+
+  /// Kegiatan sudah ditentukan (dari tugas atau "ukur pohon lain"): langkah 2 dilewati.
+  bool get _activityFixed => r.taskId != null || widget.measureMore != null;
+
   void _go(int step) {
     setState(() {
       r.step = step;
@@ -127,7 +151,7 @@ class _ReportFlowState extends State<ReportFlow> {
   void _back() {
     FocusScope.of(context).unfocus();
     if (r.step > _minStep) {
-      _go(r.step - 1);
+      _go(r.step == 2 && _activityFixed ? 0 : r.step - 1);
     } else {
       Navigator.of(context).pop(_queue!.byId(r.clientId) != null && r.state == LocalState.draft ? 'draft' : null);
     }
@@ -245,6 +269,7 @@ class _ReportFlowState extends State<ReportFlow> {
         showBack: true,
         onBack: _back,
         topLabel: 'Langkah ${step + 1} dari 5',
+        thick: true,
         scrollKey: ValueKey('langkah$step'),
         header: Semantics(
           label: 'Langkah ${step + 1} dari 5',
@@ -301,9 +326,14 @@ class _ReportFlowState extends State<ReportFlow> {
       return ('Kebun mana?', [const Text('Pilih kebun yang Anda kerjakan.', style: T.muted), invList()], null);
     }
     return (
-      'Pohon mana?',
+      _sample ? 'Pohon mana yang diukur?' : 'Pohon mana?',
       [
         Text(r.investmentName, style: T.muted),
+        if (_sample)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Notice('Ukur satu pohon contoh, lalu kirim. Ulangi untuk pohon contoh berikutnya.', icon: Icons.straighten),
+          ),
         Loader<Fetched>(
           key: ValueKey('trees${r.investmentId}'),
           load: () => fetchListCached(s.api, s.queue.store, '/investments/${r.investmentId}/trees'),
@@ -315,7 +345,8 @@ class _ReportFlowState extends State<ReportFlow> {
             trees.sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : a.number.compareTo(b.number));
             final shown = _showAllTrees ? trees : trees.take(4).toList();
             return Column(children: [
-              ListRow(
+              if (!_sample)
+                ListRow(
                   icon: Icons.forest_outlined,
                   title: 'Semua pohon',
                   subtitle: '${trees.length} pohon di kebun ini',
@@ -360,7 +391,7 @@ class _ReportFlowState extends State<ReportFlow> {
       ..treeName = name
       ..lastHeightCm = t?.latestHeightCm
       ..lastDiameterCm = t?.latestDiameterCm;
-    _go(1);
+    _go(_activityFixed || (_sample && t != null) ? 2 : 1);
   }
 
   (String, List<Widget>, Widget?) _stepActivity() {
@@ -373,7 +404,8 @@ class _ReportFlowState extends State<ReportFlow> {
               borderColor: r.activity == a ? C.daun700 : C.garis,
               onTap: () {
                 r.activity = a;
-                _go(2);
+                // Ukuran satu pohon tidak boleh tercatat untuk semua pohon.
+                _go(_sample && r.treeId == null ? 0 : 2);
               },
               padding: const EdgeInsets.all(16),
               child: ConstrainedBox(
