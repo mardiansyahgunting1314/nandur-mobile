@@ -196,10 +196,12 @@ class LocalReport {
       };
 }
 
-/// Jeda sebelum mencoba lagi: 5 dtk, 10, 20, ... paling lama 15 menit.
-Duration backoffFor(int attempts) {
+/// Jeda sebelum mencoba lagi: 5 dtk, 10, 20, ... paling lama 15 menit bila server bermasalah.
+/// Tanpa sinyal paling lama 30 detik: percobaannya tidak membebani server, dan petani yang baru
+/// mendapat sinyal tidak perlu menunggu lama.
+Duration backoffFor(int attempts, {bool noSignal = false}) {
   final secs = 5 * pow(2, (attempts - 1).clamp(0, 10)).toInt();
-  return Duration(seconds: min(secs, 900));
+  return Duration(seconds: min(secs, noSignal ? 30 : 900));
 }
 
 /// Antrean laporan di perangkat, terpisah per akun.
@@ -472,7 +474,7 @@ class ReportQueue extends ChangeNotifier {
       }
       if (e.isRetryable) {
         r.attempts++;
-        r.nextAttemptAt = _now().add(backoffFor(r.attempts));
+        r.nextAttemptAt = _now().add(backoffFor(r.attempts, noSignal: e.isNetwork));
         r.lastError = e.isNetwork ? null : e.message;
         await _persist();
         _notify();

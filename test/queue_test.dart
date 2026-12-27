@@ -107,6 +107,8 @@ void main() {
     expect(backoffFor(2), const Duration(seconds: 10));
     expect(backoffFor(3), const Duration(seconds: 20));
     expect(backoffFor(30), const Duration(minutes: 15));
+    expect(backoffFor(1, noSignal: true), const Duration(seconds: 5));
+    expect(backoffFor(30, noSignal: true), const Duration(seconds: 30));
 
     server.offline = true;
     final q = newQueue();
