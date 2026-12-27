@@ -80,10 +80,45 @@ void main() {
     }
   }
 
+  // Kontras dihitung dari warna teks dan latarnya, bukan dari piksel. textContrastGuideline
+  // menghitung piksel tepi huruf, sehingga teks kecil memberi hasil berbeda di macOS dan Linux.
+  void expectTextContrast(WidgetTester tester) {
+    var checked = 0;
+    for (final e in find.byType(RichText).evaluate()) {
+      final span = (e.widget as RichText).text;
+      final style = span.style;
+      if (style?.color == null || span.toPlainText().trim().isEmpty) continue;
+      if ((style!.fontFamily ?? '').contains('Icons')) continue;
+      Color? background;
+      var disabled = false;
+      e.visitAncestorElements((a) {
+        final w = a.widget;
+        if (w is ButtonStyleButton && !w.enabled) disabled = true;
+        final Color? c = switch (w) {
+          Material(type: != MaterialType.transparency, :final color) => color,
+          ColoredBox(:final color) => color,
+          DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+          _ => null,
+        };
+        if (background == null && c != null && c.a == 1) background = c;
+        return true;
+      });
+      if (disabled) continue;
+      expect(background, isNotNull, reason: 'Latar "${span.toPlainText()}" tidak ditemukan');
+      final fg = Color.alphaBlend(style.color!, background!).computeLuminance(), bg = background!.computeLuminance();
+      final ratio = (fg > bg ? fg + 0.05 : bg + 0.05) / (fg > bg ? bg + 0.05 : fg + 0.05);
+      final size = style.fontSize ?? 14;
+      final large = size >= 24 || (size >= 18.66 && (style.fontWeight?.value ?? 400) >= 700);
+      expect(ratio, greaterThanOrEqualTo(large ? 3.0 : 4.5), reason: 'Kontras "${span.toPlainText()}" hanya ${ratio.toStringAsFixed(2)}');
+      checked++;
+    }
+    expect(checked, greaterThan(0));
+  }
+
   Future<void> expectAccessible(WidgetTester tester) async {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    expectTextContrast(tester);
   }
 
   group('layar pembuka', () {
