@@ -7,6 +7,8 @@ import '../core/device.dart';
 import '../core/report_queue.dart';
 import '../core/session.dart';
 import 'brand.dart';
+import 'glass.dart';
+export 'glass.dart' show Garden, Glass, GlassKind, InSheet, KebunPagi;
 import 'theme.dart';
 
 /// Layanan aplikasi untuk semua layar.
@@ -40,8 +42,9 @@ class AppScope extends InheritedWidget {
 
 const double maxContentWidth = 720;
 
-/// Kerangka layar: isi bisa digulir, satu tombol utama menempel di bawah
-/// (jangkauan jempol), lebar isi paling banyak 720.
+/// Kerangka layar di atas latar "Kebun pagi": isi bisa digulir di atas lembar kaca,
+/// satu tombol utama menempel di bawah (jangkauan jempol) di atas baki kaca,
+/// lebar isi paling banyak 720.
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
@@ -54,6 +57,11 @@ class AppPage extends StatelessWidget {
     this.onRefresh,
     this.padBottom = true,
     this.scrollKey,
+    this.garden = Garden.calm,
+    this.sheet = true,
+    this.thick = false,
+    this.blur = false,
+    this.lead,
   });
 
   final String? topLabel;
@@ -68,16 +76,67 @@ class AppPage extends StatelessWidget {
   /// Ganti kunci ini saat isi berganti langkah, supaya gulir kembali ke atas.
   final Key? scrollKey;
 
+  final Garden garden;
+
+  /// Isi diletakkan di satu lembar kaca. Matikan untuk daftar kartu: tiap kartu menjadi kaca sendiri.
+  final bool sheet;
+
+  /// Kaca tebal untuk formulir dan alur laporan (terbaca di bawah matahari).
+  final bool thick;
+
+  /// Buram sungguhan: hanya panel masuk, daftar, dan lupa kata sandi.
+  final bool blur;
+
+  /// Di atas lembar kaca, langsung di atas latar (misalnya logo). Bukan untuk teks kecil.
+  final Widget? lead;
+
   @override
   Widget build(BuildContext context) {
+    final full = garden == Garden.full;
+    final top = (showBack || topLabel != null)
+        ? Row(
+            children: [
+              if (showBack)
+                IconButton(
+                  onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.chevron_left, size: 28, color: C.daun900),
+                  tooltip: 'Kembali',
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                )
+              else
+                const SizedBox(width: 12),
+              if (topLabel != null) Expanded(child: Semantics(header: true, child: Text(topLabel!, style: T.strong))),
+            ],
+          )
+        : null;
+    // Di latar penuh tidak ada teks langsung di atas gambar: baris atas masuk ke dalam kaca.
+    final topInSheet = full && sheet && top != null;
+    final body = sheet
+        ? [
+            ?lead,
+            Glass(
+              kind: thick || full ? GlassKind.thick : GlassKind.thin,
+              blur: blur,
+              padding: EdgeInsets.fromLTRB(16, topInSheet ? 6 : 20, 16, 20),
+              child: InSheet(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  if (topInSheet) Transform.translate(offset: const Offset(-12, 0), child: top),
+                  ...children,
+                ]),
+              ),
+            ),
+          ]
+        : [?lead, ...children];
+    final hasTop = top != null && !topInSheet;
     Widget list = ListView(
       key: scrollKey,
-      padding: EdgeInsets.fromLTRB(20, showBack || topLabel != null ? 8 : 28, 20, 24),
+      padding: EdgeInsets.fromLTRB(sheet ? 12 : 16, hasTop ? 8 : (sheet ? 16 : 28), sheet ? 12 : 16, 24),
       physics: const AlwaysScrollableScrollPhysics(),
-      children: children,
+      children: body,
     );
     if (onRefresh != null) list = RefreshIndicator(onRefresh: onRefresh!, color: C.daun700, child: list);
-    return Scaffold(
+    final page = Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -85,35 +144,23 @@ class AppPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (showBack || topLabel != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 20, 0),
-                    child: Row(
-                      children: [
-                        if (showBack)
-                          IconButton(
-                            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                            icon: const Icon(Icons.chevron_left, size: 28, color: C.daun900),
-                            tooltip: 'Kembali',
-                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                          )
-                        else
-                          const SizedBox(width: 12),
-                        if (topLabel != null)
-                          Expanded(child: Semantics(header: true, child: Text(topLabel!, style: T.strong))),
-                      ],
-                    ),
-                  ),
+                if (hasTop) Padding(padding: const EdgeInsets.fromLTRB(8, 12, 20, 0), child: top),
                 if (header != null) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: header),
                 Expanded(child: list),
                 if (bottom != null)
-                  Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, padBottom ? 16 : 8), child: bottom),
+                  // Tombol tidak pernah langsung di atas bukit: selalu di atas baki kaca.
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, padBottom ? 12 : 8),
+                    child: Glass(
+                        kind: GlassKind.thick, padding: const EdgeInsets.all(10), child: InSheet(child: bottom!)),
+                  ),
               ],
             ),
           ),
         ),
       ),
     );
+    return KebunPagi.maybeOf(context) != null ? page : KebunPagi(kind: garden, child: page);
   }
 }
 
@@ -197,28 +244,40 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Kotak putih bergaris, sudut 12.
+/// Kartu. Langsung di atas latar: kaca tanpa buram (ringan untuk HP murah).
+/// Di dalam lembar kaca: kotak putih bergaris, supaya tidak ada kaca di atas kaca.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.onTap, this.borderColor = C.garis, this.color = C.putih, this.padding});
+  const Panel({super.key, required this.child, this.onTap, this.borderColor, this.color, this.padding, this.kind = GlassKind.thin});
   final Widget child;
   final VoidCallback? onTap;
-  final Color borderColor;
-  final Color color;
+  final Color? borderColor;
+  final Color? color;
   final EdgeInsets? padding;
+  final GlassKind kind;
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: borderColor));
+    final inSheet = InSheet.of(context);
+    final radius = inSheet ? 14.0 : 22.0;
     final inner = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14), child: child),
     );
-    return Material(
-      color: color,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null ? inner : InkWell(onTap: onTap, child: inner),
-    );
+    final tappable = onTap == null
+        ? inner
+        : Material(
+            type: MaterialType.transparency,
+            child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(radius), child: inner));
+    if (inSheet || color != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+            color: color ?? C.putih,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: borderColor ?? C.garis, width: borderColor == C.daun700 ? 2 : 1)),
+        child: tappable,
+      );
+    }
+    return Glass(kind: kind, radius: radius, borderColor: borderColor, child: InSheet(child: tappable));
   }
 }
 
@@ -353,17 +412,29 @@ Future<bool> confirm(BuildContext context,
     {required String title, required String body, required String yes, String no = 'Kembali'}) async {
   final r = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
-      content: SingleChildScrollView(child: Text(body)),
-      actionsOverflowButtonSpacing: 8,
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no)),
-        FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(yes)),
-      ],
+    barrierColor: const Color(0x6612372A),
+    builder: (c) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Glass(
+          kind: GlassKind.thick,
+          blur: true,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: InSheet(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Semantics(header: true, namesRoute: true, child: Text(title, style: T.h2)),
+              const SizedBox(height: 10),
+              Flexible(child: SingleChildScrollView(child: Text(body, style: T.body))),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(yes, textAlign: TextAlign.center)),
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no)),
+            ]),
+          ),
+        ),
+      ),
     ),
   );
   return r == true;
@@ -442,7 +513,7 @@ class LoaderState<D> extends State<Loader<D>> {
           child: const Column(children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            ExcludeSemantics(child: Text('Memuat…', style: T.muted)),
+            ExcludeSemantics(child: Text('Memuat…', style: T.body)),
           ]),
         ),
       );
@@ -470,22 +541,26 @@ class EmptyState extends StatelessWidget {
   final ArtKind art;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Column(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(width: 120, height: 120, child: ExcludeSemantics(child: PlaceholderArt(kind: art, label: ''))),
-          ),
-          const SizedBox(height: 16),
-          Text(text, style: T.muted, textAlign: TextAlign.center),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final inside = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+      child: Column(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(width: 120, height: 120, child: ExcludeSemantics(child: PlaceholderArt(kind: art, label: ''))),
+        ),
+        const SizedBox(height: 16),
+        Text(text, style: T.muted, textAlign: TextAlign.center),
+      ]),
+    );
+    if (InSheet.of(context)) return inside;
+    return Padding(padding: const EdgeInsets.only(top: 16), child: Glass(child: InSheet(child: inside)));
+  }
 }
 
 /// Foto dari server. Bila belum ada atau gagal dimuat: ilustrasi NANDUR, bukan ikon rusak.
 class Photo extends StatelessWidget {
-  const Photo({super.key, this.url, this.bytes, required this.kind, required this.label, this.radius = 12});
+  const Photo({super.key, this.url, this.bytes, required this.kind, required this.label, this.radius = 14});
   final String? url;
   final Uint8List? bytes;
   final ArtKind kind;

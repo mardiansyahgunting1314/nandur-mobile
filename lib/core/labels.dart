@@ -138,3 +138,34 @@ String agoLabel(DateTime? d, [DateTime? now]) {
   if (n < 7) return ('$n hari lagi', false);
   return (dateLabel(d), false);
 }
+
+String landStatusLabel(String s) => const {
+      'DRAFT': 'Belum diajukan',
+      'SUBMITTED': 'Sedang diperiksa',
+      'VERIFIED': 'Disetujui',
+      'REJECTED': 'Perlu diperbaiki',
+    }[s] ??
+    'Belum diajukan';
+
+String verificationLabel(String s) => const {
+      'PENDING': 'Sedang diperiksa',
+      'VERIFIED': 'Sudah terverifikasi',
+      'REJECTED': 'Perlu diperbaiki',
+    }[s] ??
+    'Belum diajukan';
+
+String demandTypeLabel(String s) => s == 'REGULAR' ? 'Rutin' : 'Sekali beli';
+String demandStatusLabel(String s) => s == 'OPEN' ? 'Masih dicari' : 'Sudah ditutup';
+
+const careCategories = ['PUPUK', 'SUPLEMEN', 'HERBISIDA', 'PESTISIDA', 'FUNGISIDA', 'PERAWATAN'];
+String careCategoryLabel(String s) => const {
+      'PUPUK': 'Pupuk',
+      'SUPLEMEN': 'Suplemen',
+      'HERBISIDA': 'Obat gulma',
+      'PESTISIDA': 'Obat hama',
+      'FUNGISIDA': 'Obat jamur',
+      'PERAWATAN': 'Perawatan',
+    }[s] ??
+    'Lainnya';
+
+const soilTypes = ['Lempung', 'Lempung berpasir', 'Liat', 'Berpasir', 'Gambut', 'Vulkanik'];

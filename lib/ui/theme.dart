@@ -34,6 +34,9 @@ abstract final class T {
   static const label = TextStyle(fontFamily: _isi, fontSize: 15, height: 1.35, color: C.tinta, fontWeight: FontWeight.w600);
 }
 
+/// Kaca tebal: putih 90%. Dipakai input dan tombol kedua.
+const kacaTebal = Color(0xE6FFFFFF);
+
 ThemeData nandurTheme() {
   const scheme = ColorScheme(
     brightness: Brightness.light,
@@ -51,10 +54,10 @@ ThemeData nandurTheme() {
     primaryContainer: C.daun100,
     onPrimaryContainer: C.daun900,
   );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   const btnText = TextStyle(fontFamily: _isi, fontSize: 17, fontWeight: FontWeight.w600);
   OutlineInputBorder border(Color c, [double w = 1]) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: c, width: w));
+      OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c, width: w));
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -85,7 +88,7 @@ ThemeData nandurTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 56),
-        backgroundColor: C.putih,
+        backgroundColor: kacaTebal,
         foregroundColor: C.daun700,
         side: const BorderSide(color: C.daun700),
         shape: shape,
@@ -103,7 +106,7 @@ ThemeData nandurTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: C.putih,
+      fillColor: kacaTebal,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: border(C.lumut),
       enabledBorder: border(C.lumut),

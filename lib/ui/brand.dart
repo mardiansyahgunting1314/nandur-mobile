@@ -224,7 +224,7 @@ class _RingsPainter extends CustomPainter {
       if (i < filled) {
         canvas.drawPath(Path()..addPolygon(pts, true), stroke(C.daun500, 5));
       } else {
-        canvas.drawPath(Path()..addPolygon(pts, true), stroke(C.garis, 1.6));
+        canvas.drawPath(Path()..addPolygon(pts, true), stroke(const Color(0xFF8FA398), 1.6));
         if (i == filled && partial > 0) {
           final part = pts.sublist(0, (72 * partial).floor() + 1);
           canvas.drawPath(Path()..addPolygon(part, false), stroke(C.kunyit, 5));

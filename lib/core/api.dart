@@ -5,6 +5,24 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+/// Satu baris catatan kejadian untuk menu Debug. Sengaja tanpa isi permintaan,
+/// tanpa parameter, tanpa token: hanya cara, jalur, hasil, dan lama.
+class ApiEvent {
+  ApiEvent(this.at, this.method, this.path, this.status, this.ms);
+  final DateTime at;
+  final String method, path;
+
+  /// 0 berarti tidak tersambung.
+  final int status;
+  final int ms;
+
+  @override
+  String toString() {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(at.hour)}:${two(at.minute)}:${two(at.second)} $method $path ${status == 0 ? 'tidak tersambung' : status} ${ms}ms';
+  }
+}
+
 class ApiException implements Exception {
   ApiException(this.status, this.code, this.message);
   final int status;
@@ -103,6 +121,14 @@ class ApiClient {
   void Function()? onSessionExpired;
 
   Tokens? get tokens => _tokens;
+
+  /// 50 kejadian terakhir, terbaru di akhir. Hanya di memori.
+  final List<ApiEvent> events = [];
+
+  void _log(String method, String path, int status, Stopwatch w) {
+    events.add(ApiEvent(DateTime.now(), method, path, status, w.elapsedMilliseconds));
+    if (events.length > 50) events.removeAt(0);
+  }
 
   Future<Tokens?> loadTokens() async => _tokens = await store.read();
 
@@ -218,13 +244,16 @@ class ApiClient {
       }
       req.headers['Accept'] = 'application/json';
       if (auth && t != null) req.headers['Authorization'] = 'Bearer ${t.access}';
+      final w = Stopwatch()..start();
       try {
         final streamed = await _http.send(req).timeout(longer ? timeout * 3 : timeout);
         final res = await http.Response.fromStream(streamed).timeout(longer ? timeout * 3 : timeout);
+        _log(method, path, res.statusCode, w);
         return (res, t?.access);
       } on ApiException {
         rethrow;
       } catch (_) {
+        _log(method, path, 0, w);
         throw ApiException(0, 'NETWORK', networkMessage);
       }
     }

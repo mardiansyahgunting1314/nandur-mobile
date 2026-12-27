@@ -9,6 +9,7 @@ import '../ui/brand.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'market.dart';
+import 'more.dart';
 import 'report_flow.dart';
 
 class _TasksData {
@@ -66,11 +67,19 @@ class _TasksTabState extends State<TasksTab> {
     return _TasksData(tasks, {for (final e in i.items.map(Investment.new)) e.id: e}, t.stale || i.stale);
   }
 
-  Future<void> _open({FarmTask? task, Investment? inv, LocalReport? draft}) async {
-    final result = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => ReportFlow(task: task, taskInvestment: inv, draft: draft)));
+  Future<void> _open({FarmTask? task, Investment? inv, LocalReport? draft, Investment? measureMore}) async {
+    final result = await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => ReportFlow(task: task, taskInvestment: inv, draft: draft, measureMore: measureMore)));
     if (!mounted) return;
-    if (result == 'sent') {
+    final sample = measureMore ?? (task?.activity == 'PENGUKURAN' ? inv : null);
+    if (result == 'sent' && sample != null) {
+      final more = await confirm(context,
+          title: 'Ukuran pohon tersimpan',
+          body: 'Dikirim sekarang bila ada sinyal. Mau mengukur pohon contoh berikutnya di kebun ini?',
+          yes: 'Ukur pohon lain',
+          no: 'Selesai');
+      if (more && mounted) await _open(measureMore: sample);
+    } else if (result == 'sent') {
       toast(context, 'Laporan tersimpan. Dikirim sekarang bila ada sinyal.');
     } else if (result == 'draft') {
       toast(context, 'Draf tersimpan di HP. Lanjutkan kapan saja dari Laporan saya.');
@@ -388,6 +397,20 @@ class _KebunTabState extends State<KebunTab> {
                   padding: EdgeInsets.only(top: 8),
                   child: Text('Panen bisa dicatat setelah ada kebun yang sudah ditanam.', style: T.muted),
                 ),
+              const SizedBox(height: 24),
+              const Text('Lainnya', style: T.h2),
+              ListRow(
+                  icon: Icons.landscape_outlined,
+                  title: 'Lahan saya',
+                  subtitle: 'Ajukan lahan baru untuk ditanami',
+                  trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                  onTap: () => _push(const LandsScreen())),
+              ListRow(
+                  icon: Icons.campaign_outlined,
+                  title: 'Permintaan pembeli',
+                  subtitle: 'Lihat apa yang sedang dicari',
+                  trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                  onTap: () => _push(const DemandsScreen())),
             ]);
           },
         ),

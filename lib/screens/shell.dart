@@ -4,7 +4,9 @@ import '../core/labels.dart';
 import '../core/models.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'auth.dart' show ChangePasswordScreen;
 import 'farmer.dart';
+import 'more.dart';
 import 'investor.dart';
 import 'market.dart';
 
@@ -55,42 +57,61 @@ class _HomeShellState extends State<HomeShell> {
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final content = KeyedSubtree(key: ValueKey(_index), child: body);
     if (wide) {
-      return Scaffold(
-        body: SafeArea(
-          child: Row(children: [
-            Container(
-              width: 220,
-              decoration: const BoxDecoration(color: C.putih, border: Border(right: BorderSide(color: C.garis))),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-              child: Semantics(
-                label: 'Menu utama',
-                container: true,
-                child: Column(children: [
-                  for (var i = 0; i < tabs.length; i++)
-                    _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i), rail: true),
-                ]),
+      return KebunPagi(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Row(children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: 220,
+                  child: Glass(
+                    kind: GlassKind.dark,
+                    blur: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+                    child: Semantics(
+                      label: 'Menu utama',
+                      container: true,
+                      child: Column(children: [
+                        for (var i = 0; i < tabs.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i), rail: true),
+                          ),
+                      ]),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            Expanded(child: content),
-          ]),
+              Expanded(child: content),
+            ]),
+          ),
         ),
       );
     }
-    return Scaffold(
-      body: MediaQuery.removePadding(context: context, removeBottom: true, child: content),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: C.putih, border: Border(top: BorderSide(color: C.garis))),
-        child: SafeArea(
+    return KebunPagi(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: MediaQuery.removePadding(context: context, removeBottom: true, child: content),
+        bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-            child: Semantics(
-              label: 'Menu utama',
-              container: true,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (var i = 0; i < tabs.length; i++)
-                  Expanded(child: _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i))),
-              ]),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: Glass(
+              kind: GlassKind.dark,
+              blur: true,
+              padding: const EdgeInsets.all(6),
+              child: Semantics(
+                label: 'Menu utama',
+                container: true,
+                child: IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      Expanded(child: _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i))),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
@@ -99,6 +120,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+/// Butir navigasi: selalu ikon + label. Yang terpilih menjadi pil putih di atas kaca gelap.
 class _NavItem extends StatelessWidget {
   const _NavItem({required this.tab, required this.selected, required this.onTap, this.rail = false});
   final _Tab tab;
@@ -108,29 +130,28 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? C.daun900 : C.lumut;
-    final icon = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
-      decoration: BoxDecoration(color: selected && !rail ? C.daun100 : Colors.transparent, borderRadius: BorderRadius.circular(6)),
-      child: Icon(tab.icon, color: color, size: 24),
-    );
+    final color = selected ? C.daun900 : C.putih;
+    final icon = Icon(tab.icon, color: color, size: 24);
     final label = Text(tab.label,
         textAlign: rail ? TextAlign.start : TextAlign.center,
         maxLines: 2,
-        style: (rail ? T.body : T.small).copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500));
+        style: (rail ? T.body : T.small).copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w600));
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 52),
-          decoration: BoxDecoration(color: selected && rail ? C.daun100 : null, borderRadius: BorderRadius.circular(6)),
-          padding: rail ? const EdgeInsets.symmetric(vertical: 10) : EdgeInsets.zero,
-          child: rail
-              ? Row(children: [icon, Expanded(child: label)])
-              : Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [icon, const SizedBox(height: 4), label]),
+      child: Material(
+        color: selected ? C.putih : const Color(0x0012372A),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: rail ? const EdgeInsets.symmetric(vertical: 10, horizontal: 12) : const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: rail
+                ? Row(children: [icon, const SizedBox(width: 12), Expanded(child: label)])
+                : Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [icon, const SizedBox(height: 2), label]),
+          ),
         ),
       ),
     );
@@ -177,6 +198,8 @@ class _AccountTabState extends State<AccountTab> {
     }
   }
 
+  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
   Future<void> _logout() async {
     if (!await _okToLeave('Keluar') || !mounted) return;
     await AppScope.of(context).session.logout();
@@ -196,6 +219,40 @@ class _AccountTabState extends State<AccountTab> {
         InfoRow('Nama', u.name),
         InfoRow('Masuk sebagai', roleLabel(u.role)),
         if (u.email.isNotEmpty) InfoRow('Email', u.email),
+        const SizedBox(height: 12),
+        if (u.role == 'FARMER')
+          ListRow(
+              icon: Icons.verified_user_outlined,
+              title: 'Verifikasi petani',
+              subtitle: verificationLabel(u.verificationStatus),
+              trailing: const Icon(Icons.chevron_right, color: C.lumut),
+              onTap: () => _push(const VerificationScreen())),
+        if (u.role == 'INVESTOR')
+          ListRow(
+              icon: Icons.landscape_outlined,
+              title: 'Lahan saya',
+              subtitle: 'Ajukan lahan Anda untuk ditanami',
+              trailing: const Icon(Icons.chevron_right, color: C.lumut),
+              onTap: () => _push(const LandsScreen())),
+        if (u.role != 'BUYER')
+          ListRow(
+              icon: Icons.menu_book_outlined,
+              title: 'Panduan perawatan',
+              subtitle: 'Bisa dibaca tanpa sinyal',
+              trailing: const Icon(Icons.chevron_right, color: C.lumut),
+              onTap: () => _push(const CareGuideScreen())),
+        ListRow(
+            icon: Icons.lock_outline,
+            title: 'Ganti kata sandi',
+            trailing: const Icon(Icons.chevron_right, color: C.lumut),
+            onTap: () => _push(const ChangePasswordScreen())),
+        if (s.serverSetting)
+          ListRow(
+              icon: Icons.bug_report_outlined,
+              title: 'Debug',
+              subtitle: 'Versi, sambungan, dan antrean laporan',
+              trailing: const Icon(Icons.chevron_right, color: C.lumut),
+              onTap: () => _push(const DebugScreen())),
         if (u.demo) ...[
           const SizedBox(height: 24),
           const Text('Ganti peran', style: T.h2),

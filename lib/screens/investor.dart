@@ -31,6 +31,7 @@ class MyTreesTab extends StatefulWidget {
 class _MyTreesTabState extends State<MyTreesTab> {
   List<Investment>? _list;
   Object? _error;
+  int? _invested; // total ditanamkan, dari server
 
   @override
   void initState() {
@@ -40,8 +41,13 @@ class _MyTreesTabState extends State<MyTreesTab> {
 
   Future<void> _load() async {
     try {
-      final page = await AppScope.of(context).api.list('/investments');
+      final api = AppScope.of(context).api;
+      final page = await api.list('/investments');
       if (!mounted) return;
+      // Ringkasan dana hanya pelengkap: bila gagal, daftar pohon tetap tampil.
+      api.get('/me/portfolio').then((p) {
+        if (mounted && p is Map && p['totalInvested'] is num) setState(() => _invested = (p['totalInvested'] as num).round());
+      }).catchError((Object _) {});
       setState(() {
         _list = page.items.map(Investment.new).where((i) => i.status != 'CANCELLED').toList();
         _error = null;
@@ -84,13 +90,33 @@ class _MyTreesTabState extends State<MyTreesTab> {
       );
     }
     if (list.length == 1) return InvestmentView(investment: list.first, onChanged: _load);
+    final active = list.where((i) => const {'FUNDED', 'PLANTING', 'GROWING', 'HARVESTED'}.contains(i.status)).toList();
+    final trees = active.fold<int>(0, (n, i) => n + i.treeCount);
     return AppPage(
       onRefresh: _load,
       padBottom: false,
+      sheet: false,
       children: [
         Semantics(header: true, child: const Text('Pohon saya', style: T.h1)),
-        const SizedBox(height: 4),
-        Text('${list.length} kebun', style: T.muted),
+        const SizedBox(height: 12),
+        MergeSemantics(
+          child: Glass(
+            kind: GlassKind.dark,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (_invested != null) ...[
+                Text('Total ditanamkan', style: T.body.copyWith(color: C.putih)),
+                // Angka uang tidak pernah terpotong di tengah: mengecil bila huruf diperbesar.
+                FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(rupiah(_invested!), style: T.big.copyWith(fontSize: 32, color: C.putih))),
+              ],
+              Text('$trees pohon aktif di ${active.length} kebun',
+                  style: (_invested == null ? T.h2 : T.body).copyWith(color: C.putih)),
+            ]),
+          ),
+        ),
         for (final i in list)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -408,10 +434,11 @@ class _PlantTabState extends State<PlantTab> {
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
       padBottom: false,
+      sheet: false,
       children: [
         Semantics(header: true, child: const Text('Tanam pohon', style: T.h1)),
         const SizedBox(height: 4),
-        const Text('Pilih paket. Petani menanam dan merawat, Anda memantau dari sini.', style: T.muted),
+        const Text('Pilih paket. Petani menanam dan merawat, Anda memantau dari sini.', style: T.body),
         Loader<List<Package>>(
           key: _loader,
           load: () async =>
@@ -435,7 +462,7 @@ class _PlantTabState extends State<PlantTab> {
                       SizedBox(
                           width: 76,
                           height: 76,
-                          child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}', radius: 6)),
+                          child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}', radius: 12)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

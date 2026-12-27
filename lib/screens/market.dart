@@ -5,6 +5,7 @@ import '../core/models.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'more.dart';
 import 'farmer.dart' show decimalOnly;
 
 /// Tab Pasar (pembeli): hasil panen yang dijual dengan harga tetap.
@@ -25,17 +26,18 @@ class _MarketTabState extends State<MarketTab> {
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
       padBottom: false,
+      sheet: false,
       children: [
         Semantics(header: true, child: const Text('Pasar', style: T.h1)),
         const SizedBox(height: 4),
-        const Text('Hasil panen langsung dari kebun petani.', style: T.muted),
+        const Text('Hasil panen langsung dari kebun petani.', style: T.body),
         const SizedBox(height: 16),
         Semantics(
           label: 'Cari hasil panen',
           child: TextField(
             controller: _q,
             textInputAction: TextInputAction.search,
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search, color: C.lumut), helperText: 'Contoh: durian, sengon'),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search, color: C.lumut), hintText: 'Cari, misalnya durian', hintStyle: T.muted),
             onSubmitted: (_) => _loader.currentState?.reload(),
           ),
         ),
@@ -67,7 +69,7 @@ class _MarketTabState extends State<MarketTab> {
                     },
                     padding: const EdgeInsets.all(12),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: 76, height: 76, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}', radius: 6)),
+                      SizedBox(width: 76, height: 76, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}', radius: 12)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -306,6 +308,13 @@ class _OrdersTabState extends State<OrdersTab> {
       padBottom: false,
       children: [
         Semantics(header: true, child: const Text('Pesanan', style: T.h1)),
+        const SizedBox(height: 8),
+        ListRow(
+            icon: Icons.campaign_outlined,
+            title: 'Permintaan saya',
+            subtitle: 'Tidak menemukan yang dicari? Pasang permintaan.',
+            trailing: const Icon(Icons.chevron_right, color: C.lumut),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DemandsScreen()))),
         const SizedBox(height: 8),
         Loader<List<Order>>(
           key: _loader,

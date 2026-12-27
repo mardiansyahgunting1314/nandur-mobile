@@ -32,6 +32,9 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ambil ulang data akun (misalnya setelah verifikasi diajukan).
+  Future<void> refreshProfile() => _refreshProfile();
+
   Future<void> _refreshProfile() async {
     try {
       final me = await api.get('/me');

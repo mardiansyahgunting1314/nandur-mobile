@@ -21,6 +21,9 @@ class User {
   String get phone => _s(json['phone']);
   String get role => _s(json['role']);
   bool get demo => json['demo'] == true;
+
+  /// UNSUBMITTED | PENDING | VERIFIED | REJECTED (hanya berarti untuk petani).
+  String get verificationStatus => _s(json['verificationStatus'], 'UNSUBMITTED');
 }
 
 class Species {
@@ -49,8 +52,11 @@ class Land {
         regency = _s(j['regency']),
         district = _s(j['district']),
         areaHa = _d(j['areaHa']),
-        elevationM = _i(j['elevationM']);
-  final String id, name, province, regency, district;
+        elevationM = _i(j['elevationM']),
+        status = _s(j['status']),
+        rejectionReason = _sn(j['rejectionReason']);
+  final String id, name, province, regency, district, status;
+  final String? rejectionReason;
   final double areaHa;
   final int elevationM;
   String get place => [regency, province].where((e) => e.isNotEmpty).join(', ');
@@ -263,4 +269,39 @@ class Portfolio {
         activeTrees = _i(j['activeTrees']),
         escrowBalance = _i(j['escrowBalance']);
   final int totalInvested, activeTrees, escrowBalance;
+}
+
+/// Permintaan pembeli: apa yang dicari, berapa banyak, harga harapan.
+class Demand {
+  Demand(Json j)
+      : id = _s(j['id']),
+        type = _s(j['type']),
+        commodity = _s(j['commodity']),
+        productType = _s(j['productType']),
+        unit = _s(j['unit'], 'kg'),
+        intensity = _sn(j['intensity']),
+        specification = _s(j['specification']),
+        status = _s(j['status'], 'OPEN'),
+        buyerName = _s(j['buyerName'], _s(_m(j['buyer'])['name'])),
+        volume = _d(j['volume']),
+        targetPrice = _i(j['targetPrice']);
+  final String id, type, commodity, productType, unit, specification, status, buyerName;
+  final String? intensity;
+  final double volume;
+  final int targetPrice;
+}
+
+/// Satu butir panduan perawatan.
+class CareItem {
+  CareItem(Json j)
+      : id = _s(j['id']),
+        category = _s(j['category']),
+        name = _s(j['name']),
+        purpose = _s(j['purpose']),
+        benefit = _s(j['benefit']),
+        dosage = _s(j['dosage']),
+        method = _s(j['method']),
+        timing = _s(j['timing']),
+        priceNote = _s(j['priceNote']);
+  final String id, category, name, purpose, benefit, dosage, method, timing, priceNote;
 }
