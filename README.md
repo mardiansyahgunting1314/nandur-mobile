@@ -103,15 +103,30 @@ flutter build ipa --dart-define=API_BASE_URL=https://...   # butuh akun Apple De
 Yang perlu dicek saat itu: kamera dan izin, lokasi, Keychain (token), geser-kembali di alur
 laporan (draf harus tetap ada), area aman di HP berponi, dan tata letak iPad (navigasi samping).
 
+## Versi 0.2: desain kaca dan fitur lanjutan
+
+- **Desain kaca.** Latar "Kebun pagi" digambar `CustomPainter` (`lib/ui/glass.dart`), diam, di dalam `RepaintBoundary`. Permukaan memakai `Glass` (tipis, tebal, gelap). Buram sungguhan hanya di bilah navigasi, dialog, dan panel masuk; kartu daftar tembus pandang tanpa buram supaya ringan di HP murah. Pengaturan "kontras tinggi" membuat kaca menjadi padat, dan "kurangi gerak" mematikan animasi.
+- **Masuk, Daftar (2 langkah), Lupa kata sandi (3 langkah)**, dan Akun > Ganti kata sandi (`lib/screens/auth.dart`).
+- **Petani:** Kebun > Lahan saya (ajukan lahan, 3 langkah), Kebun > Permintaan pembeli, Akun > Verifikasi petani, Akun > Panduan perawatan (tetap terbaca tanpa sinyal setelah pernah dibuka).
+- **Penanam:** ringkasan dana di Pohon saya, Akun > Lahan saya, Akun > Panduan perawatan.
+- **Pembeli:** Pesanan > Permintaan saya (pasang dan tutup permintaan).
+- **Akun > Debug** hanya di build `DEMO=true`: versi, alamat server, tes sambungan, peran, antrean laporan, 50 kejadian terakhir, dan "Salin info debug". Tidak memuat kata sandi, token, kode, atau nomor identitas.
+- **Tugas mengukur** selalu dicatat untuk satu pohon contoh (laporan ukuran tanpa pohon dianggap server berlaku untuk semua pohon). Setelah terkirim, petani ditawari "Ukur pohon lain".
+
+Semua layar fitur ada di `lib/screens/more.dart`. Tab tetap paling banyak tiga per peran.
+
+Tangkapan layar dibuat dari widget sungguhan dengan server tiruan:
+
+```
+SHOTS_DIR=/tmp/gambar flutter test test/screenshots_test.dart
+```
+
 ## Belum dikerjakan
 
-Sengaja tidak ada di navigasi demo ini:
-
-- Pengajuan lahan dengan dokumen, dan verifikasi identitas petani
 - Penandaan pohon satu per satu dengan GPS
-- Panduan perawatan, dan lahan milik penanam sendiri
-- Permintaan pembeli
-- Dana dan riwayat bagi hasil penanam
+- Riwayat bagi hasil penanam
+- Menyunting lahan yang ditolak (sekarang: ajukan lahan baru)
+- Server belum mengenal "10 pohon contoh": tugas mengukur dianggap selesai setelah laporan pohon contoh pertama
 - Pemberitahuan (push), kompresi foto sebelum unggah, kirim di latar belakang saat aplikasi tertutup
 - Build dan uji iOS (lihat di atas); uji di HP Android sungguhan bersama petani
 

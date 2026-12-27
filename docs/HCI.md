@@ -18,6 +18,11 @@ mencoba bersama petani sungguhan.
 | Jujur soal uang dan risiko | Harga dari server, "Simulasi, tidak ada uang yang berpindah", peringatan hasil tidak dijamin (`investor.dart`) | `real_api_test.dart` (harga dari server) | Apakah penanam benar-benar membaca peringatannya |
 | Tidak menahan pengguna | Layar pembuka paling lama sekitar 1 detik, tidak menunggu jaringan, hormat "kurangi gerak" | `tanpa sinyal: tetap masuk...`, `gerak dikurangi...` | - |
 | Konsisten di layar lebar | Navigasi samping dari 720 px, isi paling lebar 720 | `layar lebar memakai navigasi samping dan isi paling lebar 720` | iPad sungguhan (iOS belum diverifikasi) |
+| Terbaca di balik kaca | `lib/ui/glass.dart`: teks kecil selalu di atas kaca, tidak langsung di atas gambar; kontras tinggi membuat kaca padat | `kontras terburuk: teks redup di kaca tipis...`, `kontras tinggi: kaca menjadi padat...`, dan `expectTextContrast` (`test/support/contrast.dart`) yang menghitung terhadap warna latar terburuk di setiap layar yang diuji | Terbaca di bawah terik matahari di HP murah |
+| Akun bisa dipulihkan sendiri | Lupa kata sandi 3 langkah, kode bisa ditempel, kirim ulang setelah 60 detik (`auth.dart`) | `lupa kata sandi tiga langkah...`, `email tidak terdaftar mendapat jawaban yang sama...` | Apakah petani menemukan kodenya di email |
+| Syarat terlihat sebelum salah | Syarat kata sandi tercentang saat terpenuhi | `daftar dua langkah...` | - |
+| Data yang benar lebih mudah daripada yang salah | Tugas mengukur selalu memilih satu pohon contoh (`report_flow.dart`) | `tugas mengukur dicatat untuk satu pohon contoh...` | Apakah petani paham "pohon contoh" |
+| Bantuan saat macet | Akun > Debug di build demo, "Salin info debug" tanpa rahasia (`more.dart`) | `versi, server, tes sambungan...`, `hanya di build demo` | - |
 
 Belum pernah diuji dengan petani. Angka seperti "6 ketukan" mengukur usaha, bukan kemudahan:
 hanya pengamatan langsung yang bisa memastikan alurnya benar-benar mudah.

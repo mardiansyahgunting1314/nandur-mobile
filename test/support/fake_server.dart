@@ -19,7 +19,11 @@ class FakeServer {
   static const farmer = {'id': 'u-petani', 'name': 'Petani Contoh', 'email': 'petani@nandur.test', 'role': 'FARMER', 'demo': true};
   static const investor = {'id': 'u-penanam', 'name': 'Penanam Contoh', 'email': 'demo@nandor.com', 'role': 'INVESTOR', 'demo': true};
   static const buyer = {'id': 'u-pembeli', 'name': 'Pembeli Contoh', 'email': 'pembeli@nandur.test', 'role': 'BUYER', 'demo': true};
-  static const users = {'u-petani': farmer, 'u-penanam': investor, 'u-pembeli': buyer};
+  /// Petani bukan demo: bisa ganti kata sandi dan mengajukan verifikasi.
+  static const plainFarmer = {'id': 'u-tani', 'name': 'Tani Contoh', 'email': 'tani@contoh.test', 'role': 'FARMER', 'demo': false};
+  final Map<String, Map<String, dynamic>> users = {
+    for (final u in [farmer, investor, buyer, plainFarmer]) u['id'] as String: Map<String, dynamic>.of(u),
+  };
 
   bool offline = false;
   int _seq = 0;
@@ -42,7 +46,39 @@ class FakeServer {
 
   String taskActivity = 'PEMUPUKAN';
 
-  Tokens issue(Map<String, Object> user) {
+  // Lupa kata sandi (docs/KONTRAK-API.md): jawaban sama untuk email terdaftar atau tidak.
+  String resetCode = '482913';
+  bool demoMode = true;
+  int forgotCalls = 0;
+  int? forgotLimitAfter;
+  final Map<String, String> passwords = {'tani@contoh.test': 'lama12345'};
+  final List<Map<String, dynamic>> lands = [];
+  final List<Map<String, dynamic>> demands = [
+    {'id': 'd-0', 'type': 'REGULAR', 'commodity': 'Alpukat mentega', 'productType': 'BUAH', 'volume': 200, 'unit': 'kg',
+      'intensity': 'Setiap bulan', 'targetPrice': 18000, 'specification': 'Ukuran sedang', 'status': 'OPEN', 'buyerId': 'u-other', 'buyerName': 'Toko Buah Contoh'},
+  ];
+  Map<String, dynamic>? lastVerification;
+  Map<String, dynamic>? lastChangePassword;
+  final List<Map<String, dynamic>> registered = [];
+
+  /// Kebun tambahan (untuk daftar "Pohon saya").
+  final List<Map<String, dynamic>> moreInvestments = [];
+
+  Map<String, dynamic> investmentLike(String id, String species, String land, int trees, String status, int pct) => {
+        ...investmentJson,
+        'id': id,
+        'treeCount': trees,
+        'status': status,
+        'progressPct': pct,
+        'package': {
+          ...investmentJson['package'] as Map<String, dynamic>,
+          'id': 'pkg-$id',
+          'species': {'slug': species.toLowerCase(), 'name': species},
+          'land': {'id': 'land-$id', 'name': land, 'regency': 'Wonosobo', 'province': 'Jawa Tengah'},
+        },
+      };
+
+  Tokens issue(Map<String, dynamic> user) {
     final id = user['id'] as String;
     final a = 'akses-${_seq++}', r = 'segar-${_seq++}';
     access[a] = id;
@@ -125,6 +161,42 @@ class FakeServer {
       return _ok({'accessToken': t.access, 'refreshToken': t.refresh});
     }
     if (path == '/auth/logout') return http.Response('', 204);
+    if (path == '/auth/forgot-password') {
+      forgotCalls++;
+      if (forgotLimitAfter != null && forgotCalls > forgotLimitAfter!) {
+        return _err(429, 'RATE_LIMITED', 'Terlalu banyak permintaan; coba lagi sebentar');
+      }
+      final email = body()['email'];
+      if (email == 'demo@nandor.com') return _err(409, 'DEMO_ACCOUNT', 'Akun demo bersama tidak bisa diganti kata sandinya.');
+      return _json(202, {
+        'data': {'sent': true, if (demoMode && passwords.containsKey(email)) 'demoCode': resetCode}
+      });
+    }
+    if (path == '/auth/reset-password') {
+      final b = body();
+      if (b['code'] is! String) return _err(400, 'VALIDATION_ERROR', 'Kode harus berupa teks.');
+      if (b['code'] != resetCode || !passwords.containsKey(b['email'])) {
+        return _err(400, 'INVALID_CODE', 'Kode salah atau sudah kedaluwarsa. Minta kode baru.');
+      }
+      passwords['${b['email']}'] = '${b['password']}';
+      return http.Response('', 204);
+    }
+    if (path == '/auth/register') {
+      final b = body();
+      registered.add(b);
+      final u = {'id': 'u-new', 'name': b['name'], 'email': b['email'], 'phone': b['phone'], 'role': b['role']};
+      users['u-new'] = u;
+      final t = issue(u);
+      return _json(201, {'data': {'user': t.userJson, 'accessToken': t.access, 'refreshToken': t.refresh}});
+    }
+    if (path == '/care-items') {
+      return _ok([
+        {'id': 'c-1', 'category': 'PUPUK', 'name': 'Pupuk kandang', 'purpose': 'Menyuburkan tanah', 'benefit': 'Akar lebih kuat',
+          'dosage': '5 kg per pohon', 'method': 'Tabur melingkar lalu tutup tanah', 'timing': 'Awal musim hujan', 'priceNote': 'Rp1.500 per kg', 'speciesSlugs': ['durian']},
+        {'id': 'c-2', 'category': 'FUNGISIDA', 'name': 'Bubur bordo', 'purpose': 'Mencegah jamur batang', 'benefit': '', 'dosage': '',
+          'method': 'Oles di pangkal batang', 'timing': '', 'priceNote': '', 'speciesSlugs': []},
+      ]);
+    }
     if (req.url.path == '/health') return req.url.host == '192.168.1.10' ? _json(200, {'status': 'ok'}) : _err(404, 'NOT_FOUND', 'x');
     if (path == '/listings') return _ok([]);
 
@@ -141,6 +213,55 @@ class FakeServer {
       return _ok({'user': t.userJson, 'accessToken': t.access, 'refreshToken': t.refresh});
     }
     if (path == '/me') return _ok(users[uid]);
+    if (path == '/auth/change-password') {
+      final b = body();
+      lastChangePassword = b;
+      if (users[uid]!['demo'] == true) return _err(409, 'DEMO_ACCOUNT', 'Akun demo bersama tidak bisa diganti kata sandinya.');
+      if (b['currentPassword'] != 'lama12345') return _err(400, 'WRONG_PASSWORD', 'Kata sandi sekarang salah.');
+      return http.Response('', 204);
+    }
+    if (path == '/me/verification') {
+      lastVerification = body();
+      users[uid]!['verificationStatus'] = 'PENDING';
+      return _ok(users[uid]);
+    }
+    if (path == '/lands' && req.method == 'GET') return _ok(lands.where((l) => l['ownerId'] == uid).toList());
+    if (path == '/lands' && req.method == 'POST') {
+      final b = body();
+      for (final k in const ['name', 'province', 'regency', 'district', 'address', 'soilType']) {
+        if (b[k] is! String || (b[k] as String).isEmpty) return _err(400, 'VALIDATION_ERROR', 'Isian $k belum lengkap.');
+      }
+      if (b['areaHa'] is! num || b['elevationM'] is! int || b['lat'] is! num || b['lng'] is! num) {
+        return _err(400, 'VALIDATION_ERROR', 'Angka lahan belum sesuai.');
+      }
+      lands.add({...b, 'id': 'land-${lands.length + 1}', 'ownerId': uid, 'status': 'DRAFT'});
+      return _json(201, {'data': lands.last});
+    }
+    final submit = RegExp(r'^/lands/([^/]+)/submit$').firstMatch(path);
+    if (submit != null) {
+      final l = lands.firstWhere((l) => l['id'] == submit.group(1));
+      l['status'] = 'SUBMITTED';
+      return _ok(l);
+    }
+    if (path == '/demands' && req.method == 'GET') {
+      final buyer = users[uid]!['role'] == 'BUYER';
+      return _ok(demands.where((d) => buyer ? d['buyerId'] == uid : d['status'] == 'OPEN').toList());
+    }
+    if (path == '/demands' && req.method == 'POST') {
+      final b = body();
+      if (b['targetPrice'] is! int || b['volume'] is! num) return _err(400, 'VALIDATION_ERROR', 'Angka belum sesuai.');
+      demands.add({...b, 'id': 'd-${demands.length}', 'status': 'OPEN', 'buyerId': uid});
+      return _json(201, {'data': demands.last});
+    }
+    final close = RegExp(r'^/demands/([^/]+)/close$').firstMatch(path);
+    if (close != null) {
+      final d = demands.firstWhere((d) => d['id'] == close.group(1));
+      d['status'] = 'CLOSED';
+      return _ok(d);
+    }
+    if (path == '/me/portfolio') {
+      return _ok({'totalInvested': 4200000, 'activeTrees': 8, 'activeInvestments': 1, 'totalPayout': 0, 'escrowBalance': 2400000});
+    }
     if (path == '/tasks') {
       return _ok([
         if (!doneTasks.contains('task-1'))
@@ -156,7 +277,7 @@ class FakeServer {
           }
       ]);
     }
-    if (path == '/investments') return _ok([investmentJson]);
+    if (path == '/investments') return _ok([investmentJson, ...moreInvestments]);
     if (path == '/investments/inv-1/trees') return _ok(trees);
     if (path == '/investments/inv-1/reports') {
       return _ok([
