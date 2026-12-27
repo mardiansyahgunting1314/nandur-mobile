@@ -122,6 +122,7 @@ Widget _field(
         textCapitalization: caps,
         autofillHints: autofill,
         onChanged: onChanged,
+        textInputAction: onSubmitted == null ? TextInputAction.next : TextInputAction.done,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(suffixIcon: suffix, helperText: helper),
       ),
