@@ -786,7 +786,7 @@ class _DebugScreenState extends State<DebugScreen> {
     final q = s.queue;
     final lastFail = [...q.failed, ...q.waiting].map((r) => r.lastError).whereType<String>().lastOrNull;
     return [
-      'NANDUR $appVersion${demoBuild ? ' (demo)' : ''}',
+      'NANDUR $appVersion${demoBuild ? ' (pratinjau)' : ''}',
       'Server: ${s.api.baseUri}',
       'Sambungan: ${_ping ?? 'belum dites'}',
       'Peran: ${roleLabel(s.session.user?.role ?? '')}',
@@ -808,17 +808,17 @@ class _DebugScreenState extends State<DebugScreen> {
       topLabel: 'Akun',
       thick: true,
       bottom: Column(mainAxisSize: MainAxisSize.min, children: [
-        PrimaryButton('Salin info debug', icon: Icons.copy, onPressed: () async {
+        PrimaryButton('Salin info', icon: Icons.copy, onPressed: () async {
           await Clipboard.setData(ClipboardData(text: _info()));
-          messenger.showSnackBar(const SnackBar(content: Text('Info debug disalin. Tempel di pesan untuk tim NANDUR.')));
+          messenger.showSnackBar(const SnackBar(content: Text('Info disalin. Tempel di pesan untuk tim NANDUR.')));
         }),
         const SizedBox(height: 10),
         SecondaryButton(_busy ? 'Mengetes…' : 'Tes sambungan', icon: Icons.wifi_tethering, onPressed: _busy ? null : _test),
       ]),
       children: [
-        Semantics(header: true, child: const Text('Debug', style: T.h1)),
+        Semantics(header: true, child: const Text('Diagnostik', style: T.h1)),
         const SizedBox(height: 4),
-        const Text('Hanya ada di aplikasi demo. Tidak memuat kata sandi atau data pribadi.', style: T.muted),
+        const Text('Untuk mencari sebab bila ada yang tidak berjalan. Tidak memuat kata sandi atau data pribadi.', style: T.muted),
         const SizedBox(height: 8),
         InfoRow('Versi aplikasi', appVersion),
         InfoRow('Alamat server', '${s.api.baseUri}'),

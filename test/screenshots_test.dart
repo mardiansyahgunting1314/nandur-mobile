@@ -123,7 +123,7 @@ void main() {
     await tap(tester, find.byTooltip('Kembali'));
     await tap(tester, find.text('Akun'));
     await shot(tester, '09-akun-penanam');
-    await tap(tester, find.text('Debug'));
+    await tap(tester, find.text('Diagnostik'));
     await shot(tester, '10-debug');
   });
 
@@ -174,7 +174,7 @@ void main() {
   testWidgets('huruf 200% di 360 px', skip: skip, (tester) async {
     await start(tester, scale: 2, size: const Size(360, 740), demo: true);
     await shot(tester, '30-masuk-200');
-    await tap(tester, find.text('Masuk dengan akun demo'));
+    await tap(tester, find.text('Coba tanpa mendaftar'));
     await shot(tester, '31-pohon-saya-200');
     await tap(tester, find.text('Akun'));
     await shot(tester, '32-akun-200');

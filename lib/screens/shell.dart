@@ -249,7 +249,7 @@ class _AccountTabState extends State<AccountTab> {
         if (s.serverSetting)
           ListRow(
               icon: Icons.bug_report_outlined,
-              title: 'Debug',
+              title: 'Diagnostik',
               subtitle: 'Versi, sambungan, dan antrean laporan',
               trailing: const Icon(Icons.chevron_right, color: C.lumut),
               onTap: () => _push(const DebugScreen())),
@@ -257,7 +257,7 @@ class _AccountTabState extends State<AccountTab> {
           const SizedBox(height: 24),
           const Text('Ganti peran', style: T.h2),
           const SizedBox(height: 4),
-          const Text('Akun demo bisa mencoba tiga peran. Semua datanya contoh.', style: T.muted),
+          const Text('Lihat NANDUR dari sisi peran lain. Versi pratinjau ini berisi data contoh.', style: T.muted),
           const SizedBox(height: 4),
           if (_busy)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(semanticsLabel: 'Mengganti peran')))

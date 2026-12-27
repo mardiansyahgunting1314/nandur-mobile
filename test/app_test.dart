@@ -123,7 +123,7 @@ void main() {
     testWidgets('belum masuk: layar masuk dengan satu tombol akun demo', (tester) async {
       await start(tester);
       expect(find.text('Tanam pohon, pantau dari mana saja.'), findsOneWidget);
-      await tap(tester, find.text('Masuk dengan akun demo'));
+      await tap(tester, find.text('Coba tanpa mendaftar'));
       expect(find.text('Durian di Kebun Lereng Timur'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Kemajuan, Dana selesai, Tanam selesai, Tumbuh sedang berjalan')), findsOneWidget);
       expect(find.text('Sedang tumbuh'), findsOneWidget);
@@ -339,7 +339,7 @@ void main() {
       await start(tester, size: const Size(360, 740), textScale: 2);
       expect(tester.takeException(), isNull);
       await expectAccessible(tester);
-      await tap(tester, find.text('Masuk dengan akun demo'));
+      await tap(tester, find.text('Coba tanpa mendaftar'));
       // Dengan huruf 200% statusnya ada di bawah lipatan: cukup digulir, tidak terpotong.
       await tester.scrollUntilVisible(find.text('Sedang tumbuh'), 150,
           scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);

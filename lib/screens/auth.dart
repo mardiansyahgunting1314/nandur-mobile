@@ -317,7 +317,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             PrimaryButton('Masuk', busy: _busy, onPressed: () => _login(_email.text, _password.text)),
             if (s.demoLogin) ...[
               const SizedBox(height: 10),
-              SecondaryButton('Masuk dengan akun demo', onPressed: _busy ? null : () => _login(demoEmail, demoPassword)),
+              SecondaryButton('Coba tanpa mendaftar', onPressed: _busy ? null : () => _login(demoEmail, demoPassword)),
             ],
             const SizedBox(height: 4),
             TextButton(
@@ -642,7 +642,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         if (_demoCode != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Notice('Mode demo: email tidak dikirim. Kode Anda $_demoCode', icon: Icons.info_outline),
+            child: Notice('Versi pratinjau: email belum dikirim. Kode Anda $_demoCode', icon: Icons.info_outline),
           ),
         const FieldLabel('Kode 6 angka'),
         Semantics(
@@ -858,7 +858,7 @@ class _ServerScreenState extends State<ServerScreen> {
         ],
       ),
       children: [
-        Semantics(header: true, child: const Text('Server demo', style: T.h1)),
+        Semantics(header: true, child: const Text('Sambungkan ke server', style: T.h1)),
         const SizedBox(height: 4),
         const Text('Isi alamat komputer yang menjalankan server NANDUR. HP dan komputer harus di Wi-Fi yang sama.', style: T.muted),
         const FieldLabel('Alamat server'),

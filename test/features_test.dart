@@ -96,7 +96,7 @@ void main() {
       await start(tester);
       expect(find.byType(BackdropFilter), findsOneWidget, reason: 'panel masuk');
       expect(find.descendant(of: find.byType(KebunPagi), matching: find.byType(RepaintBoundary)), findsWidgets);
-      await tap(tester, find.text('Masuk dengan akun demo'));
+      await tap(tester, find.text('Coba tanpa mendaftar'));
       expect(find.byType(BackdropFilter), findsOneWidget, reason: 'hanya bilah navigasi; kartu tanpa buram');
       await tap(tester, find.text('Akun'));
       await tap(tester, find.text('Keluar'));
@@ -193,7 +193,7 @@ void main() {
       await type(tester, 'Email', 'tani@contoh.test');
       await tap(tester, find.text('Kirim kode'));
       expect(find.text('Langkah 2 dari 3'), findsOneWidget);
-      expect(find.textContaining('Mode demo: email tidak dikirim'), findsOneWidget);
+      expect(find.textContaining('Versi pratinjau: email belum dikirim'), findsOneWidget);
       expect(find.textContaining('Kirim ulang dalam'), findsOneWidget);
       await accessible(tester);
       // Menempel kode dengan spasi tetap menjadi 6 angka.
@@ -226,7 +226,7 @@ void main() {
       await type(tester, 'Email', 'tidakada@contoh.test');
       await tap(tester, find.text('Kirim kode'));
       expect(find.text('Langkah 2 dari 3'), findsOneWidget);
-      expect(find.textContaining('Mode demo'), findsNothing, reason: 'tidak membocorkan terdaftar atau tidak');
+      expect(find.textContaining('Kode Anda'), findsNothing, reason: 'tidak membocorkan terdaftar atau tidak');
       await tap(tester, find.byTooltip('Kembali'));
       await type(tester, 'Email', 'demo@nandor.com');
       await tap(tester, find.text('Kirim kode'));
@@ -428,7 +428,7 @@ void main() {
     testWidgets('hanya di build demo', (tester) async {
       await start(tester, as: FakeServer.farmer);
       await tap(tester, find.text('Akun'));
-      expect(find.text('Debug'), findsNothing);
+      expect(find.text('Diagnostik'), findsNothing);
     });
 
     testWidgets('versi, server, tes sambungan, antrean, catatan kejadian, dan salin tanpa rahasia', (tester) async {
@@ -440,7 +440,7 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await start(tester, as: FakeServer.farmer, demo: true);
       await tap(tester, find.text('Akun'));
-      await tap(tester, find.text('Debug'));
+      await tap(tester, find.text('Diagnostik'));
       expect(find.text(appVersion), findsOneWidget);
       expect(find.text('${FakeServer.base}'), findsOneWidget);
       expect(find.text('Petani'), findsOneWidget);
@@ -448,7 +448,7 @@ void main() {
       await accessible(tester);
       await tap(tester, find.text('Tes sambungan'));
       expect(find.textContaining(RegExp('Tersambung, [0-9]+ milidetik|Gagal: ')), findsOneWidget);
-      await tap(tester, find.text('Salin info debug'));
+      await tap(tester, find.text('Salin info'));
       expect(copied, contains('NANDUR $appVersion'));
       expect(copied, contains('Antrean laporan: 0 menunggu, 0 draf, 0 gagal'));
       final t = tokens.value!;
@@ -477,12 +477,27 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, find.byTooltip('Kembali'));
       await tap(tester, find.byTooltip('Kembali'));
-      await tap(tester, find.text('Masuk dengan akun demo'));
+      await tap(tester, find.text('Coba tanpa mendaftar'));
       await accessible(tester);
       await tap(tester, find.text('Akun'));
       await accessible(tester);
-      await tap(tester, find.text('Debug'));
+      await tap(tester, find.text('Diagnostik'));
       await accessible(tester);
     });
+  });
+
+  test('kata "demo" tidak tertulis di layar mana pun', () {
+    // Teks biasa saja: sisipan $nama, alamat endpoint, dan email akun bersama bukan teks layar.
+    final text = RegExp(r"'((?:[^'\\\n]|\\.)*)'");
+    final found = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      for (final line in f.readAsLinesSync().where((l) => !l.trimLeft().startsWith('//') && !l.startsWith('import'))) {
+        for (final m in text.allMatches(line)) {
+          final t = m[1]!.replaceAll(RegExp(r'\$\{[^}]*\}|\$\w+|\S*/demo/\S*|demo@\S+'), '');
+          if (RegExp(r'\bdemo\b', caseSensitive: false).hasMatch(t) && t != 'demo' && t != 'DEMO') found.add('${f.path}: $t');
+        }
+      }
+    }
+    expect(found, isEmpty);
   });
 }
