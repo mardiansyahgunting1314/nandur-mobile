@@ -135,6 +135,10 @@ void main() {
     final latest = table(store, 'reports').map((r) => DateTime.parse('${r['createdAt']}')).reduce((a, b) => a.isAfter(b) ? a : b);
     expect(DateTime.now().difference(latest).inDays, lessThan(7));
     expect(latest.isAfter(DateTime.now()), isFalse);
+    expect(table(store, 'reports').where((r) => r['status'] == 'SUBMITTED'), isEmpty, reason: 'tidak ada pengelola di HP');
+    for (final t in table(store, 'tasks').where((t) => t['status'] == 'TODO' && t['activity'] == 'PENANAMAN')) {
+      expect(table(store, 'investments').firstWhere((i) => i['id'] == t['investmentId'])['status'], 'FUNDED');
+    }
     for (final u in table(store, 'uploads')) {
       expect(await api.local!.photo('${u['id']}'), isNotEmpty);
     }

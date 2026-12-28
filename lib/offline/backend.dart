@@ -168,6 +168,11 @@ class OfflineBackend {
     _db = db;
     for (final r in db['reports']!.where((r) => r['status'] == 'SUBMITTED').toList()) {
       _approve(r);
+      // Laporannya sudah diterima, jadi tugas yang sama tidak perlu diminta lagi.
+      final task = db['tasks']!
+          .where((t) => t['investmentId'] == r['investmentId'] && t['activity'] == r['activity'] && t['status'] == 'TODO')
+          .firstOrNull;
+      task?.addAll({'status': 'DONE', 'doneAt': r['createdAt']});
     }
     return db;
   }
