@@ -17,7 +17,7 @@ class FakeServer {
 
   // Pengguna contoh (data fiktif).
   static const farmer = {'id': 'u-petani', 'name': 'Petani Contoh', 'email': 'petani@nandur.test', 'role': 'FARMER', 'demo': true};
-  static const investor = {'id': 'u-penanam', 'name': 'Penanam Contoh', 'email': 'demo@nandor.com', 'role': 'INVESTOR', 'demo': true};
+  static const investor = {'id': 'u-penanam', 'name': 'Penanam Contoh', 'email': 'demo@nandur.com', 'role': 'INVESTOR', 'demo': true};
   static const buyer = {'id': 'u-pembeli', 'name': 'Pembeli Contoh', 'email': 'pembeli@nandur.test', 'role': 'BUYER', 'demo': true};
   /// Petani bukan demo: bisa ganti kata sandi dan mengajukan verifikasi.
   static const plainFarmer = {'id': 'u-tani', 'name': 'Tani Contoh', 'email': 'tani@contoh.test', 'role': 'FARMER', 'demo': false};
@@ -140,7 +140,7 @@ class FakeServer {
 
     if (path == '/auth/login') {
       final b = body();
-      if (b['email'] == 'demo@nandor.com' && b['password'] == 'password123') {
+      if (b['email'] == 'demo@nandur.com' && b['password'] == 'user123') {
         final t = issue(investor);
         return _ok({'user': t.userJson, 'accessToken': t.access, 'refreshToken': t.refresh});
       }
@@ -167,7 +167,7 @@ class FakeServer {
         return _err(429, 'RATE_LIMITED', 'Terlalu banyak permintaan; coba lagi sebentar');
       }
       final email = body()['email'];
-      if (email == 'demo@nandor.com') return _err(409, 'DEMO_ACCOUNT', 'Akun demo bersama tidak bisa diganti kata sandinya.');
+      if (email == 'demo@nandur.com') return _err(409, 'DEMO_ACCOUNT', 'Akun demo bersama tidak bisa diganti kata sandinya.');
       return _json(202, {
         'data': {'sent': true, if (demoMode && passwords.containsKey(email)) 'demoCode': resetCode}
       });

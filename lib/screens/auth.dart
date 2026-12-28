@@ -12,8 +12,8 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
 // Akun demo dari docs/KONTRAK-API.md ("Mode demo"). Data fiktif, hanya untuk server demo.
-const demoEmail = 'demo@nandor.com';
-const demoPassword = 'password123';
+const demoEmail = 'demo@nandur.com';
+const demoPassword = 'user123';
 
 /// Kerangka layar masuk, daftar, dan lupa kata sandi: latar kebun penuh,
 /// semua teks di dalam satu panel kaca tebal yang buram.

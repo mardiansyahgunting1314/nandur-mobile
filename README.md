@@ -34,7 +34,7 @@ npx tsx scripts/ekspor-awal.ts ../nandur-mobile/assets/data/awal.json ../nandur-
 
 ## Mencoba
 
-1. Buka aplikasi, ketuk **Coba tanpa mendaftar** (`demo@nandor.com`, kata sandi `password123`).
+1. Buka aplikasi, ketuk **Coba tanpa mendaftar** (`demo@nandur.com`, kata sandi `user123`).
 2. Sebagai **Penanam**: buka satu kebun di "Pohon saya". Di tab "Tanam" pilih paket, tentukan
    jumlah pohon, setujui, lalu bayar (simulasi).
 3. Tab "Akun", **Ganti peran**, pilih **Petani**: buka satu tugas dan kirim laporan. Di tab

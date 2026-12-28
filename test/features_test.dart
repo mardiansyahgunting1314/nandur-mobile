@@ -228,7 +228,7 @@ void main() {
       expect(find.text('Langkah 2 dari 3'), findsOneWidget);
       expect(find.textContaining('Kode Anda'), findsNothing, reason: 'tidak membocorkan terdaftar atau tidak');
       await tap(tester, find.byTooltip('Kembali'));
-      await type(tester, 'Email', 'demo@nandor.com');
+      await type(tester, 'Email', 'demo@nandur.com');
       await tap(tester, find.text('Kirim kode'));
       expect(find.textContaining('Akun demo'), findsOneWidget);
       server.forgotLimitAfter = 0;

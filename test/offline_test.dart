@@ -100,6 +100,20 @@ void main() {
     expect((await api.list('/investments')).items, isEmpty, reason: 'akun baru tidak melihat kebun orang lain');
   });
 
+  test('data dari versi 0.3.0: login contoh yang baru berlaku, data lama tetap ada', () async {
+    final store = MemoryLocalStore();
+    final before = offlineApi(store);
+    await Session(before).login(demoEmail, demoPassword);
+    final id = (await before.list('/investments')).items.map(Investment.new).firstWhere((i) => i.status == 'PENDING_PAYMENT').id;
+    await before.post('/investments/$id/pay-simulated');
+    store.texts[OfflineBackend.dataFile] = store.texts[OfflineBackend.dataFile]!.replaceAll(demoEmail, 'demo@lama.test');
+
+    final after = offlineApi(store);
+    await Session(after).login('demo@nandur.com', 'user123');
+    expect(Investment(await after.get('/investments/$id')).status, 'FUNDED');
+    await expectLater(Session(after).login('demo@lama.test', 'user123'), throwsA(isA<ApiException>()));
+  });
+
   test('penyimpanan penuh: ditolak dengan jelas dan tidak ada perubahan setengah jadi', () async {
     final store = _FullDisk();
     final api = offlineApi(store);

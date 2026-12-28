@@ -28,7 +28,8 @@ class OfflineBackend {
 
   static const dataFile = 'data_offline.json';
   static const _version = 1;
-  static const _sharedPassword = 'password123'; // akun contoh, sama dengan nandur-api
+  static const _sharedEmail = 'demo@nandur.com';
+  static const _sharedPassword = 'user123'; // akun contoh, sama dengan nandur-api
   static const _maxUpload = 8 * 1024 * 1024;
 
   LocalStore? _store;
@@ -101,6 +102,8 @@ class OfflineBackend {
       try {
         _db = _decode(raw);
         _saved = raw;
+        // Data dari versi yang masih memakai email contoh lama.
+        _t('users').firstWhere((u) => u['isDemo'] == true && u['role'] == 'INVESTOR')['email'] = _sharedEmail;
         _store = store;
         return;
       } catch (_) {
