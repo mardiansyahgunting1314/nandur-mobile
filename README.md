@@ -9,23 +9,40 @@ Ini **demo**. Semua data fiktif dan pembayaran adalah simulasi: tidak ada uang y
 | --- | --- | --- |
 | ![Pohon saya](docs/screenshots/02-pohon-saya.png) | ![Tugas](docs/screenshots/06-tugas-petani.png) | ![Laporan](docs/screenshots/07-laporan-foto.png) |
 
-## Mencoba demo
+## Tanpa internet
 
-1. Jalankan server di repo `nandur-api`: `npm run demo` (port 4000).
-2. Jalankan aplikasi (lihat "Menjalankan" di bawah) dan ketuk **Masuk dengan akun demo**.
-   Akun demo: `demo@nandor.com`, kata sandi `password123`.
-3. Sebagai **Penanam**: buka satu kebun di "Pohon saya" untuk melihat Lingkar Tahun, kabar dari
-   petani, dan peta pohon. Di tab "Tanam" pilih paket, tentukan jumlah pohon, lihat biaya dari
-   server, setujui, lalu bayar (simulasi).
-4. Tab "Akun", **Ganti peran**, pilih **Petani**: buka satu tugas, jawab lima langkah laporan
-   (kegiatan, kebun, foto, kondisi, periksa), lalu kirim. Matikan Wi-Fi sebelum mengirim untuk
-   melihat laporan menunggu di HP dan terkirim sendiri saat sinyal kembali. Di tab "Kebun" catat
-   panen lalu jual.
-5. **Ganti peran** ke **Pembeli**: beli dari "Pasar", lihat di "Pesanan". Kembali jadi Petani
-   untuk menerima dan mengirim pesanan, lalu jadi Pembeli lagi untuk menyelesaikannya.
+APK rilis (`--dart-define=DEMO=true`) berjalan **sepenuhnya di HP**: tidak perlu server, Wi-Fi, atau
+data seluler. Data contoh dibungkus di aplikasi, perubahan disimpan di HP, dan tetap ada setelah
+aplikasi ditutup. Kode: `lib/offline/` (`backend.dart` menjawab permintaan yang sama dengan
+`nandur-api`, `client.dart` menggantikan jaringan).
 
-Tiap peran adalah pengguna berbeda di server, jadi laporan yang masih menunggu tetap milik akun
-petani dan tidak pernah dikirim atau ditampilkan di akun lain. Peran Admin hanya ada di web.
+Karena tidak ada pengelola di HP:
+
+- laporan petani, lahan, dan verifikasi petani langsung disetujui;
+- dana titipan cair sendiri (40/30/30) begitu laporan tahapnya masuk;
+- kebun dan pesanan contoh dipegang satu akun petani dan satu akun pembeli.
+
+Batasnya: data satu HP tidak terlihat di HP lain atau di web, dan hilang bila aplikasi dihapus.
+Akun > Diagnostik > **Mulai ulang data contoh** mengembalikan semuanya ke awal.
+
+Memperbarui data contoh (dari repo `nandur-api`, tidak menyentuh data yang sedang dipakai):
+
+```sh
+rm -r ../nandur-mobile/assets/data/foto
+npx tsx scripts/ekspor-awal.ts ../nandur-mobile/assets/data/awal.json ../nandur-mobile/assets/data/foto
+```
+
+## Mencoba
+
+1. Buka aplikasi, ketuk **Coba tanpa mendaftar** (`demo@nandor.com`, kata sandi `password123`).
+2. Sebagai **Penanam**: buka satu kebun di "Pohon saya". Di tab "Tanam" pilih paket, tentukan
+   jumlah pohon, setujui, lalu bayar (simulasi).
+3. Tab "Akun", **Ganti peran**, pilih **Petani**: buka satu tugas dan kirim laporan. Di tab
+   "Kebun" catat panen lalu jual.
+4. **Ganti peran** ke **Pembeli**: beli dari "Pasar". Kembali jadi Petani untuk menerima dan
+   mengirim pesanan, lalu jadi Pembeli lagi untuk menyelesaikannya.
+
+Peran Admin hanya ada di web.
 
 ## Menjalankan
 
@@ -33,6 +50,7 @@ Butuh Flutter 3.50.1 (stable).
 
 ```sh
 flutter pub get
+flutter run --dart-define=DEMO=true   # tanpa server, data di HP
 flutter run                       # emulator Android, memakai http://10.0.2.2:4000/v1
 flutter run -d chrome             # pratinjau web, memakai http://localhost:4000/v1
 flutter run --dart-define=API_BASE_URL=https://api.contoh.id/v1
@@ -45,7 +63,8 @@ Alamat server:
 | Debug, emulator Android | `http://10.0.2.2:4000/v1` | http hanya ke localhost / 10.0.2.2 |
 | Debug, simulator iOS dan web | `http://localhost:4000/v1` | sama |
 | Rilis biasa | wajib `--dart-define=API_BASE_URL=https://...` | https saja |
-| Rilis demo (`--dart-define=DEMO=true`) | diatur di layar masuk, "Alamat server" | https, atau http hanya ke localhost, 10.0.2.2, dan alamat Wi-Fi lokal (10.x, 172.16-31.x, 192.168.x) |
+| `DEMO=true` tanpa alamat | tidak ada, data di HP | tidak memakai jaringan |
+| `DEMO=true` dengan `API_BASE_URL` | alamat itu, bisa diganti di layar masuk | https, atau http hanya ke localhost, 10.0.2.2, dan Wi-Fi lokal (10.x, 172.16-31.x, 192.168.x) |
 
 Pratinjau web hanya untuk melihat tampilan: draf laporan di web tidak disimpan ke disk.
 
@@ -70,10 +89,7 @@ flutter build apk --release --dart-define=DEMO=true
 # hasil: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Memasang di HP: salin APK, pasang, buka. Di layar masuk ketuk **Alamat server**, isi alamat
-komputer yang menjalankan server (misalnya `192.168.1.10:4000`), ketuk **Coba sambungan**, lalu
-**Simpan**. Server harus mendengarkan di jaringan, bukan hanya di 127.0.0.1 (lihat README
-`nandur-api`), dan HP harus di Wi-Fi yang sama.
+Memasang di HP: salin APK, pasang, buka, lalu ketuk **Coba tanpa mendaftar**. Tidak ada yang perlu diatur.
 
 Rilis lewat GitHub: dorong tag `v*` (misalnya `v0.1.0`). Workflow `release.yml` membangun APK
 demo, memeriksa tanda tangannya, dan melampirkannya ke GitHub Release. Isi dulu dua secret repo:
@@ -134,13 +150,14 @@ SHOTS_DIR=/tmp/gambar flutter test test/screenshots_test.dart
 ```
 lib/core/      config (aturan alamat server), api (token, satu refresh bersama), session,
                report_queue (draf dan antrean per akun), local_store, device (kamera, lokasi)
+lib/offline/   data dan aturan di HP untuk build tanpa server
 lib/ui/        theme, brand (logo, Lingkar Tahun, ilustrasi pengganti foto), widgets
 lib/screens/   auth, shell (tab per peran), report_flow, farmer, investor, market
 test/          queue_test (antrean, idempoten, refresh, per akun), app_test (alur, 200%, aksesibilitas)
 tools/ikon.py  membuat ulang ikon dan layar pembuka Android, iOS, web dari assets/logo/
 ```
 
-Tanpa paket state management: `ChangeNotifier` dan `InheritedWidget`. Paket: `http`,
+Tanpa paket state management: `ChangeNotifier` dan `InheritedWidget`. Paket: `http`, `crypto`,
 `flutter_secure_storage`, `path_provider`, `image_picker`, `geolocator`.
 
 Keamanan dan data: token di penyimpanan aman perangkat (Keystore / Keychain); satu refresh untuk

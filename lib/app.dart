@@ -14,6 +14,7 @@ import 'ui/theme.dart';
 import 'ui/widgets.dart';
 
 const _demoDefine = demoBuild;
+const _serverDefine = demoBuild && !offlineBuild;
 const serverAddressFile = 'alamat_server.txt';
 
 class NandurApp extends StatefulWidget {
@@ -23,7 +24,7 @@ class NandurApp extends StatefulWidget {
     required this.openStore,
     this.device,
     this.demoLogin = kDebugMode || _demoDefine,
-    this.serverSetting = _demoDefine,
+    this.serverSetting = _serverDefine,
     this.autoSchedule = true,
   });
 

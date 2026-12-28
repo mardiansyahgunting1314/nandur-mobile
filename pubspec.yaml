@@ -1,7 +1,7 @@
 name: nandur
 description: "NANDUR: tanam pohon bersama petani"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 0.2.0+6
+version: 0.3.0+7
 
 environment:
   sdk: ^3.14.0
@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http: ^1.7.0
+  crypto: ^3.0.6
   flutter_secure_storage: ^11.2.0
   path_provider: ^2.1.7
   image_picker: ^1.2.4
@@ -24,6 +25,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/data/awal.json
+    - assets/data/foto/
     - assets/fonts/OFL-Bricolage.txt
     - assets/fonts/OFL-PlusJakartaSans.txt
   fonts:

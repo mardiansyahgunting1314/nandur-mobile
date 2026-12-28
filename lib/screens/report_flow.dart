@@ -648,7 +648,11 @@ class _ReportFlowState extends State<ReportFlow> {
         if (r.notes.trim().isNotEmpty) InfoRow('Catatan', r.notes.trim()),
         InfoRow('Lokasi', r.lat == null ? 'Tidak dicatat' : 'Tercatat'),
         const SizedBox(height: 16),
-        const Notice('Tidak ada sinyal? Laporan tetap aman di HP dan terkirim sendiri nanti.', boxed: false),
+        Notice(
+            AppScope.of(context).api.offline
+                ? 'Laporan disimpan di HP ini. Tidak perlu internet.'
+                : 'Tidak ada sinyal? Laporan tetap aman di HP dan terkirim sendiri nanti.',
+            boxed: false),
       ],
       PrimaryButton(r.isRevision ? 'Kirim perbaikan' : 'Kirim laporan', busy: _busy, onPressed: _send),
     );

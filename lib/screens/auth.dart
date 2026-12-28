@@ -325,6 +325,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen())),
               child: const Text('Belum punya akun? Daftar'),
             ),
+            if (s.api.offline)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('Bisa dipakai tanpa internet. Data tersimpan di HP ini.', style: T.small, textAlign: TextAlign.center),
+              ),
             if (s.serverSetting)
               TextButton(
                 onPressed: () async {

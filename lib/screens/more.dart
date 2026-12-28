@@ -781,6 +781,31 @@ class _DebugScreenState extends State<DebugScreen> {
     }
   }
 
+  /// Hanya tanpa server: semua data di HP kembali ke data contoh awal, lalu keluar.
+  Future<void> _reset() async {
+    final s = AppScope.of(context);
+    final yes = await confirm(context,
+        title: 'Mulai ulang data contoh?',
+        body: 'Pesanan, laporan, dan akun yang dibuat di HP ini akan terhapus dan tidak bisa dikembalikan.',
+        yes: 'Hapus dan mulai ulang',
+        no: 'Kembali');
+    if (!yes || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await s.api.local!.reset();
+      for (final r in s.queue.items.toList()) {
+        await s.queue.remove(r);
+        await s.queue.purge(r);
+      }
+      await s.session.logout();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toast(context, errorMessage(e));
+      }
+    }
+  }
+
   /// Teks yang sama dengan yang tampil di layar.
   String _info() {
     final s = AppScope.of(context);
@@ -788,8 +813,7 @@ class _DebugScreenState extends State<DebugScreen> {
     final lastFail = [...q.failed, ...q.waiting].map((r) => r.lastError).whereType<String>().lastOrNull;
     return [
       'NANDUR $appVersion${demoBuild ? ' (pratinjau)' : ''}',
-      'Server: ${s.api.baseUri}',
-      'Sambungan: ${_ping ?? 'belum dites'}',
+      if (s.api.offline) 'Data: di HP ini, tanpa server' else ...['Server: ${s.api.baseUri}', 'Sambungan: ${_ping ?? 'belum dites'}'],
       'Peran: ${roleLabel(s.session.user?.role ?? '')}',
       'Antrean laporan: ${q.waiting.length} menunggu, ${q.drafts.length} draf, ${q.failed.length} gagal',
       'Kegagalan terakhir: ${lastFail ?? 'tidak ada'}',
@@ -814,7 +838,10 @@ class _DebugScreenState extends State<DebugScreen> {
           messenger.showSnackBar(const SnackBar(content: Text('Info disalin. Tempel di pesan untuk tim NANDUR.')));
         }),
         const SizedBox(height: 10),
-        SecondaryButton(_busy ? 'Mengetes…' : 'Tes sambungan', icon: Icons.wifi_tethering, onPressed: _busy ? null : _test),
+        if (s.api.offline)
+          SecondaryButton('Mulai ulang data contoh', icon: Icons.restart_alt, onPressed: _busy ? null : _reset)
+        else
+          SecondaryButton(_busy ? 'Mengetes…' : 'Tes sambungan', icon: Icons.wifi_tethering, onPressed: _busy ? null : _test),
       ]),
       children: [
         Semantics(header: true, child: const Text('Diagnostik', style: T.h1)),
@@ -822,8 +849,12 @@ class _DebugScreenState extends State<DebugScreen> {
         const Text('Untuk mencari sebab bila ada yang tidak berjalan. Tidak memuat kata sandi atau data pribadi.', style: T.muted),
         const SizedBox(height: 8),
         InfoRow('Versi aplikasi', appVersion),
-        InfoRow('Alamat server', '${s.api.baseUri}'),
-        InfoRow('Sambungan', _ping ?? 'Belum dites'),
+        if (s.api.offline)
+          const InfoRow('Data', 'Di HP ini, tanpa server')
+        else ...[
+          InfoRow('Alamat server', '${s.api.baseUri}'),
+          InfoRow('Sambungan', _ping ?? 'Belum dites'),
+        ],
         InfoRow('Peran', roleLabel(s.session.user?.role ?? '')),
         InfoRow('Antrean laporan', '${q.waiting.length} menunggu, ${q.drafts.length} draf, ${q.failed.length} gagal'),
         InfoRow('Kegagalan terakhir', lastFail ?? 'Tidak ada'),

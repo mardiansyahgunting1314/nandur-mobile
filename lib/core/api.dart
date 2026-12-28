@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../offline/backend.dart' show OfflineBackend;
+
 /// Satu baris catatan kejadian untuk menu Debug. Sengaja tanpa isi permintaan,
 /// tanpa parameter, tanpa token: hanya cara, jalur, hasil, dan lama.
 class ApiEvent {
@@ -105,12 +107,16 @@ class Page<T> {
 typedef Json = Map<String, dynamic>;
 
 class ApiClient {
-  ApiClient({required this.baseUri, required this.store, http.Client? client, this.timeout = const Duration(seconds: 20)})
+  ApiClient({required this.baseUri, required this.store, http.Client? client, this.local, this.timeout = const Duration(seconds: 20)})
       : _http = client ?? http.Client();
 
   /// Bisa diganti hanya di build demo (layar "Alamat server").
   Uri baseUri;
   final TokenStore store;
+
+  /// Terisi bila aplikasi berjalan tanpa server: data ada di HP ini.
+  final OfflineBackend? local;
+  bool get offline => local != null;
   final http.Client _http;
   final Duration timeout;
 

@@ -13,13 +13,23 @@ import 'package:nandur/core/session.dart';
 import 'package:nandur/screens/auth.dart' show demoEmail, demoPassword;
 
 import 'support/fake_server.dart' show tinyPng;
+import 'support/offline.dart';
 
 void main() {
   final url = Platform.environment['NANDUR_E2E_URL'] ?? '';
+  group('server sungguhan', skip: url.isEmpty ? 'NANDUR_E2E_URL tidak diisi' : false, () {
+    _flows(() {
+      HttpOverrides.global = null; // flutter_test memalsukan HTTP; uji ini butuh jaringan sungguhan.
+      return ApiClient(baseUri: Uri.parse(url), store: MemoryTokenStore());
+    }, reviewer: true);
+  });
+  // Alur yang sama persis, dijawab data di HP. Tanpa pengelola: lahan dan verifikasi langsung lolos.
+  group('tanpa server', () => _flows(() => offlineApi(MemoryLocalStore()), reviewer: false));
+}
 
-  test('alur demo lengkap di server sungguhan', skip: url.isEmpty ? 'NANDUR_E2E_URL tidak diisi' : false, () async {
-    HttpOverrides.global = null; // flutter_test memalsukan HTTP; uji ini butuh jaringan sungguhan.
-    final api = ApiClient(baseUri: Uri.parse(url), store: MemoryTokenStore());
+void _flows(ApiClient Function() connect, {required bool reviewer}) {
+  test('alur lengkap: tanam, lapor, panen, jual, selesai', () async {
+    final api = connect();
     final session = Session(api);
     final queue = ReportQueue(api: api, store: MemoryLocalStore(), autoSchedule: false);
     await api.ping();
@@ -111,10 +121,8 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   // Isi permintaan sama dengan layar di lib/screens/auth.dart dan lib/screens/more.dart.
-  test('tahap 2 di server sungguhan: daftar, lupa dan ganti sandi, lahan, verifikasi, permintaan',
-      skip: url.isEmpty ? 'NANDUR_E2E_URL tidak diisi' : false, () async {
-    HttpOverrides.global = null;
-    final api = ApiClient(baseUri: Uri.parse(url), store: MemoryTokenStore());
+  test('tahap 2: daftar, lupa dan ganti sandi, lahan, verifikasi, permintaan', () async {
+    final api = connect();
     final session = Session(api);
     final stamp = DateTime.now().microsecondsSinceEpoch;
     final email = 'tani$stamp@contoh.test';
@@ -164,7 +172,7 @@ void main() {
     expect(fixed.areaHa, 1.5);
     await api.post('/lands/${made.id}/submit');
     final lands = (await api.list('/lands')).items.map(Land.new).toList();
-    expect(lands.single.status, 'SUBMITTED');
+    expect(lands.single.status, reviewer ? 'SUBMITTED' : 'VERIFIED');
     await expectLater(api.patch('/lands/${made.id}', body: {...fields, 'areaHa': 2}),
         throwsA(isA<ApiException>().having((e) => e.status, 'status', 409)));
 
@@ -178,7 +186,7 @@ void main() {
       'ktpUploadId': ktp,
     });
     await session.refreshProfile();
-    expect(session.user!.verificationStatus, 'PENDING');
+    expect(session.user!.verificationStatus, reviewer ? 'PENDING' : 'VERIFIED');
 
     // Panduan perawatan terbuka tanpa masuk.
     final care = (await api.list('/care-items', auth: false)).items.map(CareItem.new).toList();

@@ -75,12 +75,12 @@ class _TasksTabState extends State<TasksTab> {
     if (result == 'sent' && sample != null) {
       final more = await confirm(context,
           title: 'Ukuran pohon tersimpan',
-          body: 'Dikirim sekarang bila ada sinyal. Mau mengukur pohon contoh berikutnya di kebun ini?',
+          body: '${AppScope.of(context).api.offline ? '' : 'Dikirim sekarang bila ada sinyal. '}Mau mengukur pohon contoh berikutnya di kebun ini?',
           yes: 'Ukur pohon lain',
           no: 'Selesai');
       if (more && mounted) await _open(measureMore: sample);
     } else if (result == 'sent') {
-      toast(context, 'Laporan tersimpan. Dikirim sekarang bila ada sinyal.');
+      toast(context, AppScope.of(context).api.offline ? 'Laporan tersimpan.' : 'Laporan tersimpan. Dikirim sekarang bila ada sinyal.');
     } else if (result == 'draft') {
       toast(context, 'Draf tersimpan di HP. Lanjutkan kapan saja dari Laporan saya.');
     }

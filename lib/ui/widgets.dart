@@ -587,7 +587,9 @@ class Photo extends StatelessWidget {
     final art = PlaceholderArt(kind: kind, label: '$label (belum ada foto)');
     final full = api.fileUrl(url);
     Widget child;
-    if (bytes != null) {
+    if (bytes == null && full != null && api.offline) {
+      child = _LocalPhoto(key: ValueKey(full), id: Uri.parse(full).pathSegments.last, label: label, art: art);
+    } else if (bytes != null) {
       child = Image.memory(bytes!, fit: BoxFit.cover, semanticLabel: label, errorBuilder: (_, _, _) => art);
     } else if (full != null) {
       child = Image.network(
@@ -603,4 +605,36 @@ class Photo extends StatelessWidget {
     }
     return ClipRRect(borderRadius: BorderRadius.circular(radius), child: child);
   }
+}
+
+/// Foto dari data di HP (mode offline).
+class _LocalPhoto extends StatefulWidget {
+  const _LocalPhoto({super.key, required this.id, required this.label, required this.art});
+  final String id, label;
+  final Widget art;
+
+  @override
+  State<_LocalPhoto> createState() => _LocalPhotoState();
+}
+
+class _LocalPhotoState extends State<_LocalPhoto> {
+  Future<Uint8List?>? _bytes;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final api = AppScope.of(context).api;
+    _bytes ??= api.local!.photo(widget.id, userId: api.tokens?.userId);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _bytes,
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const ColoredBox(color: C.daun100);
+          final b = s.data;
+          if (b == null) return widget.art;
+          return Image.memory(b, fit: BoxFit.cover, semanticLabel: widget.label, errorBuilder: (_, _, _) => widget.art);
+        },
+      );
 }

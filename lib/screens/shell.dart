@@ -176,7 +176,7 @@ class _AccountTabState extends State<AccountTab> {
     if (n == 0) return true;
     return confirm(context,
         title: '$n laporan belum terkirim',
-        body: 'Laporan tetap tersimpan di HP ini untuk akun ini saja, dan terkirim saat akun ini masuk lagi dan ada sinyal.',
+        body: 'Laporan tetap tersimpan di HP ini untuk akun ini saja, dan terkirim saat akun ini masuk lagi${AppScope.of(context).api.offline ? '' : ' dan ada sinyal'}.',
         yes: yes);
   }
 
@@ -246,11 +246,11 @@ class _AccountTabState extends State<AccountTab> {
             title: 'Ganti kata sandi',
             trailing: const Icon(Icons.chevron_right, color: C.lumut),
             onTap: () => _push(const ChangePasswordScreen())),
-        if (s.serverSetting)
+        if (s.serverSetting || s.api.offline)
           ListRow(
               icon: Icons.bug_report_outlined,
               title: 'Diagnostik',
-              subtitle: 'Versi, sambungan, dan antrean laporan',
+              subtitle: s.api.offline ? 'Versi dan data di HP ini' : 'Versi, sambungan, dan antrean laporan',
               trailing: const Icon(Icons.chevron_right, color: C.lumut),
               onTap: () => _push(const DebugScreen())),
         if (u.demo) ...[
