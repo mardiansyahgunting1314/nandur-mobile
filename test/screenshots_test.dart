@@ -11,8 +11,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nandur/app.dart';
 import 'package:nandur/core/api.dart';
 import 'package:nandur/core/local_store.dart';
+import 'package:nandur/ui/widgets.dart' show Photo;
 
 import 'support/fake_server.dart';
+import 'support/offline.dart';
 
 void main() {
   final dir = Platform.environment['SHOTS_DIR'] ?? '';
@@ -40,7 +42,7 @@ void main() {
     store = MemoryLocalStore();
   });
 
-  Future<void> start(WidgetTester tester, {Map<String, Object>? as, double scale = 1, Size size = const Size(390, 844), bool demo = false}) async {
+  Future<void> start(WidgetTester tester, {Map<String, Object>? as, double scale = 1, Size size = const Size(390, 844), bool demo = false, ApiClient? api}) async {
     debugDisableShadows = false;
     addTearDown(() => debugDisableShadows = true);
     tester.view.physicalSize = size * 2;
@@ -51,7 +53,7 @@ void main() {
     if (as != null) tokens.value = server.issue(as);
     await tester.pumpWidget(NandurApp(
       key: UniqueKey(),
-      api: ApiClient(baseUri: FakeServer.base, store: tokens, client: server.httpClient),
+      api: api ?? ApiClient(baseUri: FakeServer.base, store: tokens, client: server.httpClient),
       openStore: () async => store,
       device: FakeDevice(),
       demoLogin: true,
@@ -150,7 +152,7 @@ void main() {
     await tap(tester, find.byTooltip('Kembali'));
     await tap(tester, find.text('Akun'));
     await shot(tester, '17-akun-petani');
-    await tap(tester, find.text('Verifikasi petani'));
+    await tap(tester, find.text('Verifikasi Cultivator Online'));
     await shot(tester, '18-verifikasi');
     await tap(tester, find.byTooltip('Kembali'));
     await tap(tester, find.text('Panduan perawatan'));
@@ -185,4 +187,59 @@ void main() {
     await start(tester, as: FakeServer.investor);
     await shot(tester, '33-pohon-saya-kontras-tinggi');
   });
+
+  // Tablet: 7 inci tegak, 10 inci tegak, 10 inci mendatar. Data contoh dan foto asli dari assets/data.
+  for (final (nama, size) in const [
+    ('600x960', Size(600, 960)),
+    ('800x1280', Size(800, 1280)),
+    ('1280x800', Size(1280, 800)),
+  ]) {
+    testWidgets('tablet $nama', skip: skip, (tester) async {
+      Future<void> potret(String judul) async {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150))); // foto selesai dibaca
+        await shot(tester, 'tablet-$nama-$judul');
+      }
+
+      Future<void> peran(String nama) async {
+        await tap(tester, find.text('Akun'));
+        await tap(tester, find.text(nama));
+      }
+
+      await start(tester, size: size, api: offlineApi(store));
+      await potret('01-masuk');
+      await tap(tester, find.text('Coba tanpa mendaftar'));
+      await potret('02-pohon-saya');
+      await tap(tester, find.text('Sedang tumbuh'));
+      await potret('03-kebun-penanam');
+      await tap(tester, find.text('Peta pohon'));
+      await potret('04-peta');
+      await tap(tester, find.byTooltip('Kembali'));
+      await tap(tester, find.text('Lihat semua kabar'));
+      await potret('05-kabar');
+      await tap(tester, find.byTooltip('Kembali'));
+      await tap(tester, find.byTooltip('Kembali'));
+      await tap(tester, find.text('Tanam'));
+      await potret('06-tanam');
+      await tap(tester, find.byType(Photo));
+      await potret('07-paket');
+      await tap(tester, find.byTooltip('Kembali'));
+      await tap(tester, find.text('Akun'));
+      await potret('08-akun');
+
+      await peran('Jadi Cultivator Online');
+      await tap(tester, find.text('Tugas'));
+      await potret('09-tugas');
+      await tap(tester, find.text('Kebun'));
+      await potret('10-kebun');
+
+      await peran('Jadi Pembeli');
+      await tap(tester, find.text('Pasar'));
+      await potret('11-pasar');
+      await tap(tester, find.byType(Photo));
+      await potret('12-hasil-panen');
+      await tap(tester, find.byTooltip('Kembali'));
+      await tap(tester, find.text('Pesanan'));
+      await potret('13-pesanan');
+    });
+  }
 }

@@ -94,6 +94,7 @@ class _TasksTabState extends State<TasksTab> {
     final waiting = q.waiting.length, drafts = q.drafts.length, failed = q.failed.length;
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
+      wide: true,
       bottom: PrimaryButton('Buat laporan', icon: Icons.photo_camera_outlined, onPressed: () => _open()),
       padBottom: false,
       children: [
@@ -141,18 +142,20 @@ class _TasksTabState extends State<TasksTab> {
                   const EmptyState('Semua tugas sudah dikerjakan. Anda tetap bisa membuat laporan kapan saja.')
                 else
                   const Divider(),
-                for (final t in open)
-                  () {
-                    final (due, late) = dueLabel(t.dueDate);
-                    final inv = d.investments[t.investmentId];
-                    return ListRow(
-                      icon: activityIcon(t.activity),
-                      title: t.title,
-                      subtitle: inv?.shortName ?? activityNoun(t.activity),
-                      trailing: StatusBadge(due, tone: late ? Tone.attention : Tone.neutral),
-                      onTap: () => _open(task: t, inv: inv),
-                    );
-                  }(),
+                AdaptiveGrid.rows(children: [
+                  for (final t in open)
+                    () {
+                      final (due, late) = dueLabel(t.dueDate);
+                      final inv = d.investments[t.investmentId];
+                      return ListRow(
+                        icon: activityIcon(t.activity),
+                        title: t.title,
+                        subtitle: inv?.shortName ?? activityNoun(t.activity),
+                        trailing: StatusBadge(due, tone: late ? Tone.attention : Tone.neutral),
+                        onTap: () => _open(task: t, inv: inv),
+                      );
+                    }(),
+                ]),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -360,6 +363,7 @@ class _KebunTabState extends State<KebunTab> {
   Widget build(BuildContext context) {
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
+      wide: true,
       padBottom: false,
       bottom: PrimaryButton('Catat panen',
           icon: Icons.add,
@@ -375,42 +379,44 @@ class _KebunTabState extends State<KebunTab> {
               const SizedBox(height: 4),
               const Text('Catat panen, jual di Pasar, dan layani pesanan pembeli.', style: T.muted),
               const SizedBox(height: 20),
-              if (incoming.isNotEmpty) ...[
-                const Text('Pesanan pembeli', style: T.h2),
-                for (final o in incoming) OrderRow(order: o, seller: true, onChanged: reload),
-                const SizedBox(height: 24),
-              ],
-              const Text('Panen', style: T.h2),
-              if (d.harvests.isEmpty)
-                const EmptyState('Belum ada panen yang dicatat. Catat panen supaya bisa dijual di Pasar.', art: ArtKind.produce),
-              for (final h in d.harvests)
+              TwoPane(gap: 24, minWidth: 800, first: [
+                if (incoming.isNotEmpty) ...[
+                  const Text('Pesanan pembeli', style: T.h2),
+                  for (final o in incoming) OrderRow(order: o, seller: true, onChanged: reload),
+                  const SizedBox(height: 24),
+                ],
+                const Text('Panen', style: T.h2),
+                if (d.harvests.isEmpty)
+                  const EmptyState('Belum ada panen yang dicatat. Catat panen supaya bisa dijual di Pasar.', art: ArtKind.produce),
+                for (final h in d.harvests)
+                  ListRow(
+                    icon: Icons.shopping_basket_outlined,
+                    title: '${num1(h.quantity)} ${h.unit} ${productTypeLabel(h.productType).toLowerCase()}',
+                    subtitle: '${h.packageTitle}, ${dateLabel(h.harvestedAt)}',
+                    trailing: h.listingId != null
+                        ? const StatusBadge('Dijual di Pasar', tone: Tone.good)
+                        : TextButton(onPressed: () => _push(SellForm(harvest: h)), child: const Text('Jual')),
+                  ),
+                if (_packages != null && _packages!.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('Panen bisa dicatat setelah ada kebun yang sudah ditanam.', style: T.muted),
+                  ),
+              ], second: [
+                const Text('Lainnya', style: T.h2),
                 ListRow(
-                  icon: Icons.shopping_basket_outlined,
-                  title: '${num1(h.quantity)} ${h.unit} ${productTypeLabel(h.productType).toLowerCase()}',
-                  subtitle: '${h.packageTitle}, ${dateLabel(h.harvestedAt)}',
-                  trailing: h.listingId != null
-                      ? const StatusBadge('Dijual di Pasar', tone: Tone.good)
-                      : TextButton(onPressed: () => _push(SellForm(harvest: h)), child: const Text('Jual')),
-                ),
-              if (_packages != null && _packages!.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text('Panen bisa dicatat setelah ada kebun yang sudah ditanam.', style: T.muted),
-                ),
-              const SizedBox(height: 24),
-              const Text('Lainnya', style: T.h2),
-              ListRow(
-                  icon: Icons.landscape_outlined,
-                  title: 'Lahan saya',
-                  subtitle: 'Ajukan lahan baru untuk ditanami',
-                  trailing: const Icon(Icons.chevron_right, color: C.lumut),
-                  onTap: () => _push(const LandsScreen())),
-              ListRow(
-                  icon: Icons.campaign_outlined,
-                  title: 'Permintaan pembeli',
-                  subtitle: 'Lihat apa yang sedang dicari',
-                  trailing: const Icon(Icons.chevron_right, color: C.lumut),
-                  onTap: () => _push(const DemandsScreen())),
+                    icon: Icons.landscape_outlined,
+                    title: 'Lahan saya',
+                    subtitle: 'Ajukan lahan baru untuk ditanami',
+                    trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                    onTap: () => _push(const LandsScreen())),
+                ListRow(
+                    icon: Icons.campaign_outlined,
+                    title: 'Permintaan pembeli',
+                    subtitle: 'Lihat apa yang sedang dicari',
+                    trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                    onTap: () => _push(const DemandsScreen())),
+              ]),
             ]);
           },
         ),

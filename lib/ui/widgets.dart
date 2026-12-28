@@ -6,8 +6,10 @@ import '../core/api.dart';
 import '../core/device.dart';
 import '../core/report_queue.dart';
 import '../core/session.dart';
+import 'adaptive.dart';
 import 'brand.dart';
 import 'glass.dart';
+export 'adaptive.dart';
 export 'glass.dart' show Garden, Glass, GlassKind, InSheet, KebunPagi;
 import 'theme.dart';
 
@@ -40,11 +42,9 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope old) => false;
 }
 
-const double maxContentWidth = 720;
-
 /// Kerangka layar di atas latar "Kebun pagi": isi bisa digulir di atas lembar kaca,
 /// satu tombol utama menempel di bawah (jangkauan jempol) di atas baki kaca,
-/// lebar isi paling banyak 720.
+/// lebar isi paling banyak 720, atau 1120 untuk daftar kartu dan halaman dua panel ([wide]).
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
@@ -62,6 +62,7 @@ class AppPage extends StatelessWidget {
     this.thick = false,
     this.blur = false,
     this.lead,
+    this.wide = false,
   });
 
   final String? topLabel;
@@ -89,6 +90,9 @@ class AppPage extends StatelessWidget {
 
   /// Di atas lembar kaca, langsung di atas latar (misalnya logo). Bukan untuk teks kecil.
   final Widget? lead;
+
+  /// Tablet: isi boleh sampai 1120. Hanya untuk layar yang membagi isinya ke beberapa kolom.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +158,7 @@ class AppPage extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: maxContentWidth),
+            constraints: BoxConstraints(maxWidth: wide ? maxWideWidth : maxContentWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -163,10 +167,16 @@ class AppPage extends StatelessWidget {
                 Expanded(child: list),
                 if (bottom != null)
                   // Tombol tidak pernah langsung di atas bukit: selalu di atas baki kaca.
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(12, 4, 12, padBottom ? 12 : 8),
-                    child: Glass(
-                        kind: GlassKind.thick, padding: const EdgeInsets.all(10), child: InSheet(child: bottom!)),
+                  Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: maxContentWidth),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(12, 4, 12, padBottom ? 12 : 8),
+                        child: Glass(
+                            kind: GlassKind.thick, padding: const EdgeInsets.all(10), child: InSheet(child: bottom!)),
+                      ),
+                    ),
                   ),
               ],
             ),

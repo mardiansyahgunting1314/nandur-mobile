@@ -137,6 +137,12 @@ Tangkapan layar dibuat dari widget sungguhan dengan server tiruan:
 SHOTS_DIR=/tmp/gambar flutter test test/screenshots_test.dart
 ```
 
+## Tablet
+
+Tata letak mengikuti lebar layar: navigasi samping, kartu 2 sampai 3 kolom, dan halaman detail dua
+panel. Aturannya di [desain](docs/DESAIN.md) bagian "Tablet", ujinya di `test/tablet_test.dart`.
+Tangkapan layar tablet ikut dibuat oleh `test/screenshots_test.dart`.
+
 ## Belum dikerjakan
 
 - Penandaan pohon satu per satu dengan GPS
@@ -151,7 +157,7 @@ SHOTS_DIR=/tmp/gambar flutter test test/screenshots_test.dart
 lib/core/      config (aturan alamat server), api (token, satu refresh bersama), session,
                report_queue (draf dan antrean per akun), local_store, device (kamera, lokasi)
 lib/offline/   data dan aturan di HP untuk build tanpa server
-lib/ui/        theme, brand (logo, Lingkar Tahun, ilustrasi pengganti foto), widgets
+lib/ui/        adaptive (tata letak tablet), theme, brand (logo, Lingkar Tahun, ilustrasi pengganti foto), widgets
 lib/screens/   auth, shell (tab per peran), report_flow, farmer, investor, market
 test/          queue_test (antrean, idempoten, refresh, per akun), app_test (alur, 200%, aksesibilitas)
 tools/ikon.py  membuat ulang ikon dan layar pembuka Android, iOS, web dari assets/logo/

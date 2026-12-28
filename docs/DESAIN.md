@@ -78,7 +78,20 @@ Alur "Buat laporan", satu pertanyaan per layar: 1) Pohon mana? 2) Apa yang diker
 
 Alur Tanam: pilih paket > jumlah pohon > periksa biaya > setuju. Pilihan jarak tanam, pupuk, perawatan, dan panen sudah diisi nilai anjuran, dilipat di "Ubah pilihan".
 
-Lebar (tablet, iPad): navigasi samping menggantikan navigasi bawah, isi maksimal 720 px.
+### Tablet
+Yang dilihat lebar yang tersedia, bukan jenis perangkat, jadi layar terbagi dan layar lipat ikut benar. Kode: `lib/ui/adaptive.dart`.
+
+| Lebar layar | Navigasi |
+|---|---|
+| di bawah 720 | bilah bawah |
+| 720 sampai 999 (tablet tegak) | samping, ringkas: ikon di atas label |
+| mulai 1000 (tablet mendatar) | samping, ikon dan label berdampingan |
+
+- Formulir, alur laporan, dan bacaan: isi maksimal 720 px. Daftar kartu dan halaman dua panel: 1120 px. Tombol utama di bawah tetap maksimal 720 px.
+- Daftar kartu (`AdaptiveGrid`): kolom minimal 300 px, paling banyak 3. Baris di dalam lembar (`AdaptiveGrid.rows`): minimal 320 px, paling banyak 2.
+- Halaman detail (`TwoPane`): dua panel berdampingan mulai 600 px, bertumpuk di bawahnya.
+- Ambang kolom ikut membesar bersama huruf sistem.
+- Memutar layar tidak menghapus isian, pencarian, atau tab yang terbuka.
 
 Setiap layar punya keadaan memuat, kosong, dan gagal.
 

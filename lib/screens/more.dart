@@ -123,6 +123,7 @@ class _LandsScreenState extends State<LandsScreen> {
     return AppPage(
       showBack: true,
       topLabel: 'Lahan saya',
+      wide: true,
       onRefresh: () async => _loader.currentState?.reload(),
       bottom: PrimaryButton('Ajukan lahan', icon: Icons.add, onPressed: _add),
       children: [
@@ -136,7 +137,7 @@ class _LandsScreenState extends State<LandsScreen> {
             if (list.isEmpty) {
               return const EmptyState('Belum ada lahan. Ajukan lahan Anda supaya bisa ditanami.', art: ArtKind.land);
             }
-            return Column(children: [
+            return AdaptiveGrid.rows(children: [
               for (final l in list)
                 ListRow(
                   icon: Icons.landscape_outlined,
@@ -539,6 +540,7 @@ class _DemandsScreenState extends State<DemandsScreen> {
     return AppPage(
       showBack: true,
       topLabel: buyer ? 'Pesanan' : 'Kebun',
+      wide: true,
       onRefresh: () async => _loader.currentState?.reload(),
       bottom: buyer ? PrimaryButton('Buat permintaan', icon: Icons.add, onPressed: _add) : null,
       children: [
@@ -557,7 +559,7 @@ class _DemandsScreenState extends State<DemandsScreen> {
               return EmptyState(buyer ? 'Belum ada permintaan. Buat permintaan pertama Anda.' : 'Belum ada permintaan dari pembeli. Coba lihat lagi nanti.',
                   art: ArtKind.produce);
             }
-            return Column(children: [
+            return AdaptiveGrid.rows(children: [
               for (final d in list)
                 ListRow(
                   icon: Icons.campaign_outlined,

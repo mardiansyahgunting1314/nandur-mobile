@@ -27,6 +27,10 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// Kunci global: tab yang terbuka (isian, gulir, data) ikut pindah saat layar diputar
+  /// dan navigasi berganti dari bawah ke samping.
+  final _tabKeys = List.generate(3, (_) => GlobalKey());
+
   void _go(int i) => setState(() => _index = i);
 
   @override
@@ -54,32 +58,38 @@ class _HomeShellState extends State<HomeShell> {
           },
         ),
     };
-    final wide = MediaQuery.sizeOf(context).width >= 720;
-    final content = KeyedSubtree(key: ValueKey(_index), child: body);
-    if (wide) {
+    final width = MediaQuery.sizeOf(context).width;
+    final content = KeyedSubtree(key: _tabKeys[_index], child: body);
+    if (width >= railWidth) {
+      // Tablet tegak: ikon di atas label, supaya isi dapat tempat. Mendatar: berdampingan.
+      final compact = width < wideRailWidth;
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       return KebunPagi(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            child: Row(children: [
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: SizedBox(
-                  width: 220,
+                  width: compact ? 96 * scale.clamp(1, 2) : 220,
                   child: Glass(
                     kind: GlassKind.dark,
                     blur: true,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: compact ? 6 : 16),
                     child: Semantics(
                       label: 'Menu utama',
                       container: true,
-                      child: Column(children: [
-                        for (var i = 0; i < tabs.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i), rail: true),
-                          ),
-                      ]),
+                      // Bisa digulir: layar mendatar yang pendek dengan huruf besar tidak terpotong.
+                      child: SingleChildScrollView(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (var i = 0; i < tabs.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: _NavItem(tab: tabs[i], selected: i == _index, onTap: () => _go(i), rail: !compact),
+                            ),
+                        ]),
+                      ),
                     ),
                   ),
                 ),
@@ -211,71 +221,75 @@ class _AccountTabState extends State<AccountTab> {
     final u = s.session.user;
     if (u == null) return const SizedBox.shrink();
     return AppPage(
+      wide: u.demo,
       padBottom: false,
       bottom: SecondaryButton('Keluar', icon: Icons.logout, onPressed: _busy ? null : _logout),
       children: [
         Semantics(header: true, child: const Text('Akun', style: T.h1)),
         const SizedBox(height: 8),
-        InfoRow('Nama', u.name),
-        InfoRow('Masuk sebagai', roleLabel(u.role)),
-        if (u.email.isNotEmpty) InfoRow('Email', u.email),
-        const SizedBox(height: 12),
-        if (u.role == 'FARMER')
+        // Tanpa "Ganti peran" tidak ada panel kedua: satu kolom selebar lembar.
+        TwoPane(gap: u.demo ? 24 : 0, minWidth: u.demo ? 600 : double.infinity, first: [
+          InfoRow('Nama', u.name),
+          InfoRow('Masuk sebagai', roleLabel(u.role)),
+          if (u.email.isNotEmpty) InfoRow('Email', u.email),
+          const SizedBox(height: 12),
+          if (u.role == 'FARMER')
+            ListRow(
+                icon: Icons.verified_user_outlined,
+                title: 'Verifikasi Cultivator Online',
+                subtitle: verificationLabel(u.verificationStatus),
+                trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                onTap: () => _push(const VerificationScreen())),
+          if (u.role == 'INVESTOR')
+            ListRow(
+                icon: Icons.landscape_outlined,
+                title: 'Lahan saya',
+                subtitle: 'Ajukan lahan Anda untuk ditanami',
+                trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                onTap: () => _push(const LandsScreen())),
+          if (u.role != 'BUYER')
+            ListRow(
+                icon: Icons.menu_book_outlined,
+                title: 'Panduan perawatan',
+                subtitle: 'Bisa dibaca tanpa sinyal',
+                trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                onTap: () => _push(const CareGuideScreen())),
           ListRow(
-              icon: Icons.verified_user_outlined,
-              title: 'Verifikasi Cultivator Online',
-              subtitle: verificationLabel(u.verificationStatus),
+              icon: Icons.lock_outline,
+              title: 'Ganti kata sandi',
               trailing: const Icon(Icons.chevron_right, color: C.lumut),
-              onTap: () => _push(const VerificationScreen())),
-        if (u.role == 'INVESTOR')
-          ListRow(
-              icon: Icons.landscape_outlined,
-              title: 'Lahan saya',
-              subtitle: 'Ajukan lahan Anda untuk ditanami',
-              trailing: const Icon(Icons.chevron_right, color: C.lumut),
-              onTap: () => _push(const LandsScreen())),
-        if (u.role != 'BUYER')
-          ListRow(
-              icon: Icons.menu_book_outlined,
-              title: 'Panduan perawatan',
-              subtitle: 'Bisa dibaca tanpa sinyal',
-              trailing: const Icon(Icons.chevron_right, color: C.lumut),
-              onTap: () => _push(const CareGuideScreen())),
-        ListRow(
-            icon: Icons.lock_outline,
-            title: 'Ganti kata sandi',
-            trailing: const Icon(Icons.chevron_right, color: C.lumut),
-            onTap: () => _push(const ChangePasswordScreen())),
-        if (s.serverSetting || s.api.offline)
-          ListRow(
-              icon: Icons.bug_report_outlined,
-              title: 'Diagnostik',
-              subtitle: s.api.offline ? 'Versi dan data di HP ini' : 'Versi, sambungan, dan antrean laporan',
-              trailing: const Icon(Icons.chevron_right, color: C.lumut),
-              onTap: () => _push(const DebugScreen())),
-        if (u.demo) ...[
-          const SizedBox(height: 24),
-          const Text('Ganti peran', style: T.h2),
-          const SizedBox(height: 4),
-          const Text('Lihat NANDUR dari sisi peran lain. Versi pratinjau ini berisi data contoh.', style: T.muted),
-          const SizedBox(height: 4),
-          if (_busy)
-            const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(semanticsLabel: 'Mengganti peran')))
-          else
-            for (final (role, hint, icon) in const [
-              ('INVESTOR', 'Menanam dan memantau pohon', Icons.eco_outlined),
-              ('FARMER', 'Mengerjakan tugas dan melapor', Icons.list_alt_outlined),
-              ('BUYER', 'Membeli hasil panen', Icons.storefront_outlined),
-            ])
-              if (role != u.role)
-                ListRow(
-                    icon: icon,
-                    title: 'Jadi ${roleLabel(role)}',
-                    subtitle: hint,
-                    trailing: const Icon(Icons.chevron_right, color: C.lumut),
-                    onTap: () => _switch(role)),
-          ErrorText(_error),
-        ],
+              onTap: () => _push(const ChangePasswordScreen())),
+          if (s.serverSetting || s.api.offline)
+            ListRow(
+                icon: Icons.bug_report_outlined,
+                title: 'Diagnostik',
+                subtitle: s.api.offline ? 'Versi dan data di HP ini' : 'Versi, sambungan, dan antrean laporan',
+                trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                onTap: () => _push(const DebugScreen())),
+        ], second: [
+          if (u.demo) ...[
+            const Text('Ganti peran', style: T.h2),
+            const SizedBox(height: 4),
+            const Text('Lihat NANDUR dari sisi peran lain. Versi pratinjau ini berisi data contoh.', style: T.muted),
+            const SizedBox(height: 4),
+            if (_busy)
+              const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(semanticsLabel: 'Mengganti peran')))
+            else
+              for (final (role, hint, icon) in const [
+                ('INVESTOR', 'Menanam dan memantau pohon', Icons.eco_outlined),
+                ('FARMER', 'Mengerjakan tugas dan melapor', Icons.list_alt_outlined),
+                ('BUYER', 'Membeli hasil panen', Icons.storefront_outlined),
+              ])
+                if (role != u.role)
+                  ListRow(
+                      icon: icon,
+                      title: 'Jadi ${roleLabel(role)}',
+                      subtitle: hint,
+                      trailing: const Icon(Icons.chevron_right, color: C.lumut),
+                      onTap: () => _switch(role)),
+            ErrorText(_error),
+          ],
+        ]),
       ],
     );
   }

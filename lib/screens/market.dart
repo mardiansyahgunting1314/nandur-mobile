@@ -25,6 +25,7 @@ class _MarketTabState extends State<MarketTab> {
     final api = AppScope.of(context).api;
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
+      wide: true,
       padBottom: false,
       sheet: false,
       children: [
@@ -57,29 +58,26 @@ class _MarketTabState extends State<MarketTab> {
                       : 'Tidak ada hasil untuk "${_q.text.trim()}". Coba kata lain.',
                   art: ArtKind.produce);
             }
-            return Column(children: [
+            return AdaptiveGrid(children: [
               for (final l in list)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Panel(
-                    onTap: () async {
-                      final ok = await Navigator.of(context)
-                          .push<bool>(MaterialPageRoute(builder: (_) => ListingScreen(listing: l)));
-                      if (ok == true) widget.onOrdered();
-                    },
-                    padding: const EdgeInsets.all(12),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: 76, height: 76, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}', radius: 12)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(l.title, style: T.title),
-                          Text('${rupiah(l.pricePerUnit)} per ${l.unit}', style: T.strong.copyWith(fontFeatures: tabular)),
-                          Text('Tersedia ${num1(l.availableQuantity)} ${l.unit}${l.place.isEmpty ? '' : ', ${l.place}'}', style: T.muted),
-                        ]),
-                      ),
-                    ]),
-                  ),
+                Panel(
+                  onTap: () async {
+                    final ok = await Navigator.of(context)
+                        .push<bool>(MaterialPageRoute(builder: (_) => ListingScreen(listing: l)));
+                    if (ok == true) widget.onOrdered();
+                  },
+                  padding: const EdgeInsets.all(12),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 76, height: 76, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}', radius: 12)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l.title, style: T.title),
+                        Text('${rupiah(l.pricePerUnit)} per ${l.unit}', style: T.strong.copyWith(fontFeatures: tabular)),
+                        Text('Tersedia ${num1(l.availableQuantity)} ${l.unit}${l.place.isEmpty ? '' : ', ${l.place}'}', style: T.muted),
+                      ]),
+                    ),
+                  ]),
                 ),
             ]);
           },
@@ -152,47 +150,51 @@ class _ListingScreenState extends State<ListingScreen> {
     return AppPage(
       showBack: true,
       topLabel: 'Pasar',
+      wide: true,
       bottom: canBuy ? PrimaryButton('Beli', busy: _busy, onPressed: _buy) : null,
       children: [
-        AspectRatio(aspectRatio: 16 / 9, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}')),
-        const SizedBox(height: 16),
-        Semantics(header: true, child: Text(l.title, style: T.h1)),
-        const SizedBox(height: 4),
-        Text('${rupiah(l.pricePerUnit)} per ${l.unit}', style: T.h2.copyWith(fontFeatures: tabular)),
-        InfoRow('Tersedia', '${num1(l.availableQuantity)} ${l.unit}'),
-        if (l.place.isNotEmpty) InfoRow('Asal', l.place),
-        if (l.shippingNote.isNotEmpty) InfoRow('Cara kirim', l.shippingNote),
-        if (canBuy) ...[
-          const FieldLabel('Jumlah'),
-          Semantics(
-            label: 'Jumlah, dalam ${l.unit}',
-            child: TextField(
-                controller: _qty,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: decimalOnly,
-                style: T.h2.copyWith(fontFeatures: tabular),
-                decoration: InputDecoration(suffixText: l.unit),
-                onChanged: (_) => setState(() => _error = null)),
-          ),
-          const FieldLabel('Alamat kirim'),
-          Semantics(
-            label: 'Alamat kirim',
-            child: TextField(
-                controller: _address,
-                maxLines: 3,
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(helperText: 'Jalan, desa, kecamatan, kabupaten.')),
-          ),
-          if (q > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text('Perkiraan total ${rupiah((q * l.pricePerUnit).round())}', style: T.strong.copyWith(fontFeatures: tabular)),
+        TwoPane(first: [
+          AspectRatio(aspectRatio: 16 / 9, child: Photo(url: l.photoUrl, kind: ArtKind.produce, label: 'Foto ${l.title}')),
+          const SizedBox(height: 16),
+          Semantics(header: true, child: Text(l.title, style: T.h1)),
+          const SizedBox(height: 4),
+          Text('${rupiah(l.pricePerUnit)} per ${l.unit}', style: T.h2.copyWith(fontFeatures: tabular)),
+          InfoRow('Tersedia', '${num1(l.availableQuantity)} ${l.unit}'),
+          if (l.place.isNotEmpty) InfoRow('Asal', l.place),
+          if (l.shippingNote.isNotEmpty) InfoRow('Cara kirim', l.shippingNote),
+        ], gap: 0, second: [
+          if (canBuy) ...[
+            const FieldLabel('Jumlah'),
+            Semantics(
+              label: 'Jumlah, dalam ${l.unit}',
+              child: TextField(
+                  controller: _qty,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: decimalOnly,
+                  style: T.h2.copyWith(fontFeatures: tabular),
+                  decoration: InputDecoration(suffixText: l.unit),
+                  onChanged: (_) => setState(() => _error = null)),
             ),
-          ErrorText(_error),
-        ],
+            const FieldLabel('Alamat kirim'),
+            Semantics(
+              label: 'Alamat kirim',
+              child: TextField(
+                  controller: _address,
+                  maxLines: 3,
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(helperText: 'Jalan, desa, kecamatan, kabupaten.')),
+            ),
+            if (q > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text('Perkiraan total ${rupiah((q * l.pricePerUnit).round())}', style: T.strong.copyWith(fontFeatures: tabular)),
+              ),
+            ErrorText(_error),
+          ],
+        ]),
       ],
     );
   }
@@ -305,6 +307,7 @@ class _OrdersTabState extends State<OrdersTab> {
     final api = AppScope.of(context).api;
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
+      wide: true,
       padBottom: false,
       children: [
         Semantics(header: true, child: const Text('Pesanan', style: T.h1)),
@@ -323,7 +326,7 @@ class _OrdersTabState extends State<OrdersTab> {
             if (list.isEmpty) {
               return const EmptyState('Belum ada pesanan. Pilih hasil panen di Pasar untuk mulai membeli.', art: ArtKind.produce);
             }
-            return Column(children: [for (final o in list) OrderRow(order: o, seller: false, onChanged: reload)]);
+            return AdaptiveGrid.rows(children: [for (final o in list) OrderRow(order: o, seller: false, onChanged: reload)]);
           },
         ),
       ],

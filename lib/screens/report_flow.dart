@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -451,14 +453,20 @@ class _ReportFlowState extends State<ReportFlow> {
       [
         const Text('Berdirilah kira-kira 3 langkah dari pohon, sampai pucuknya terlihat.', style: T.muted),
         const SizedBox(height: 16),
-        AspectRatio(
-          aspectRatio: 1.15,
-          child: has
-              ? Photo(bytes: last!.blob == null ? null : _thumbs[last.blob], url: last.url, kind: ArtKind.tree, label: 'Foto pohon')
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: const PlaceholderArt(kind: ArtKind.tree, label: 'Belum ada foto pohon'),
-                ),
+        // Di layar lebar foto dibatasi tingginya, supaya petunjuk dan tombol tetap terlihat.
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: math.max(240, MediaQuery.sizeOf(context).height * 0.45)),
+            child: AspectRatio(
+              aspectRatio: 1.15,
+              child: has
+                  ? Photo(bytes: last!.blob == null ? null : _thumbs[last.blob], url: last.url, kind: ArtKind.tree, label: 'Foto pohon')
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: const PlaceholderArt(kind: ArtKind.tree, label: 'Belum ada foto pohon'),
+                    ),
+            ),
+          ),
         ),
         if (has) ...[
           const SizedBox(height: 8),

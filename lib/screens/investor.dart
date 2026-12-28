@@ -94,6 +94,7 @@ class _MyTreesTabState extends State<MyTreesTab> {
     final trees = active.fold<int>(0, (n, i) => n + i.treeCount);
     return AppPage(
       onRefresh: _load,
+      wide: true,
       padBottom: false,
       sheet: false,
       children: [
@@ -117,10 +118,9 @@ class _MyTreesTabState extends State<MyTreesTab> {
             ]),
           ),
         ),
-        for (final i in list)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Panel(
+        AdaptiveGrid(children: [
+          for (final i in list)
+            Panel(
               onTap: () async {
                 await Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => InvestmentView(investment: i, onChanged: _load, standalone: true)));
@@ -143,7 +143,7 @@ class _MyTreesTabState extends State<MyTreesTab> {
                 const Icon(Icons.chevron_right, color: C.lumut),
               ]),
             ),
-          ),
+        ]),
       ],
     );
   }
@@ -167,6 +167,7 @@ class InvestmentView extends StatelessWidget {
       showBack: standalone,
       topLabel: standalone ? 'Pohon saya' : null,
       onRefresh: onChanged,
+      wide: true,
       padBottom: standalone,
       bottom: pending
           ? PrimaryButton('Lanjutkan pembayaran', onPressed: () async {
@@ -179,46 +180,48 @@ class InvestmentView extends StatelessWidget {
       children: [
         Semantics(header: true, child: Text(i.displayName, style: T.h1)),
         const SizedBox(height: 16),
-        Center(child: GrowthRings(filled: filled, partial: partial, size: 220)),
-        const SizedBox(height: 12),
-        Text(investmentStatusLabel(i.status), style: T.h2, textAlign: TextAlign.center),
-        const SizedBox(height: 4),
-        Text(investmentStageHint(i.status), style: T.muted, textAlign: TextAlign.center),
-        const SizedBox(height: 16),
-        if (!pending)
-          Loader<List<Report>>(
-            key: ValueKey('kabar${i.id}'),
-            padding: const EdgeInsets.only(top: 8),
-            load: () async => (await api.list('/investments/${i.id}/reports', pageSize: 5)).items.map(Report.new).toList(),
-            builder: (context, reports, _) {
-              if (reports.isEmpty) {
-                return const Panel(
-                    child: Text('Belum ada kabar dari Cultivator Online. Kabar pertama muncul setelah pohon ditanam.', style: T.muted));
-              }
-              final r = reports.first;
-              return Panel(
-                onTap: () => push(ReportFeedScreen(investment: i)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Kabar terbaru dari Cultivator Online', style: T.label),
-                  const SizedBox(height: 6),
-                  Text(reportHeadline(r), style: T.body, maxLines: 4, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 6),
-                  Text(reportFootnote(r), style: T.small),
-                ]),
-              );
-            },
-          ),
-        const SizedBox(height: 8),
-        if (!pending)
-          ListRow(
-            icon: Icons.map_outlined,
-            title: 'Peta pohon',
-            subtitle: '${i.treeCount} pohon ${i.package.species.name}',
-            trailing: const Icon(Icons.chevron_right, color: C.lumut),
-            onTap: () => push(TreeMapScreen(investment: i)),
-          ),
-        InfoRow('Dana titipan', rupiah(i.escrowBalance)),
-        InfoRow('Bagi hasil Anda', '${i.shareInvestorPct}%'),
+        TwoPane(first: [
+          Center(child: GrowthRings(filled: filled, partial: partial, size: 220)),
+          const SizedBox(height: 12),
+          Text(investmentStatusLabel(i.status), style: T.h2, textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          Text(investmentStageHint(i.status), style: T.muted, textAlign: TextAlign.center),
+        ], second: [
+          if (!pending)
+            Loader<List<Report>>(
+              key: ValueKey('kabar${i.id}'),
+              padding: const EdgeInsets.only(top: 8),
+              load: () async => (await api.list('/investments/${i.id}/reports', pageSize: 5)).items.map(Report.new).toList(),
+              builder: (context, reports, _) {
+                if (reports.isEmpty) {
+                  return const Panel(
+                      child: Text('Belum ada kabar dari Cultivator Online. Kabar pertama muncul setelah pohon ditanam.', style: T.muted));
+                }
+                final r = reports.first;
+                return Panel(
+                  onTap: () => push(ReportFeedScreen(investment: i)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Kabar terbaru dari Cultivator Online', style: T.label),
+                    const SizedBox(height: 6),
+                    Text(reportHeadline(r), style: T.body, maxLines: 4, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 6),
+                    Text(reportFootnote(r), style: T.small),
+                  ]),
+                );
+              },
+            ),
+          const SizedBox(height: 8),
+          if (!pending)
+            ListRow(
+              icon: Icons.map_outlined,
+              title: 'Peta pohon',
+              subtitle: '${i.treeCount} pohon ${i.package.species.name}',
+              trailing: const Icon(Icons.chevron_right, color: C.lumut),
+              onTap: () => push(TreeMapScreen(investment: i)),
+            ),
+          InfoRow('Dana titipan', rupiah(i.escrowBalance)),
+          InfoRow('Bagi hasil Anda', '${i.shareInvestorPct}%'),
+        ]),
       ],
     );
   }
@@ -234,44 +237,42 @@ class ReportFeedScreen extends StatelessWidget {
     return AppPage(
       showBack: true,
       topLabel: 'Kabar dari Cultivator Online',
+      wide: true,
       children: [
         Semantics(header: true, child: Text(investment.displayName, style: T.h1)),
         Loader<List<Report>>(
           load: () async => (await api.list('/investments/${investment.id}/reports')).items.map(Report.new).toList(),
           builder: (context, list, _) {
             if (list.isEmpty) return const EmptyState('Belum ada kabar dari Cultivator Online.');
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            return AdaptiveGrid(gap: 16, children: [
               for (final r in list)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Panel(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: Photo(
-                            url: r.photos.isEmpty ? null : r.photos.first.url,
-                            kind: ArtKind.tree,
-                            label: 'Foto ${activityNoun(r.activity).toLowerCase()}'),
-                      ),
-                      const SizedBox(height: 10),
-                      Text('${activityNoun(r.activity)}, ${dateLabel(r.occurredAt)}', style: T.title),
-                      Text(reportHeadline(r), style: T.body),
-                      if (r.heightCm != null || r.diameterCm != null)
-                        Text(
-                            [
-                              if (r.heightCm != null) 'Tinggi ${num1(r.heightCm!)} cm',
-                              if (r.diameterCm != null) 'diameter batang ${num1(r.diameterCm!)} cm',
-                            ].join(', '),
-                            style: T.muted.copyWith(fontFeatures: tabular)),
-                      const SizedBox(height: 6),
-                      StatusBadge(reportStatusLabel(r.status), tone: r.status == 'APPROVED' ? Tone.good : Tone.neutral),
-                      if (r.recommendation != null)
-                        Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text('Saran pengelola: ${r.recommendation}', style: T.muted)),
-                    ]),
-                  ),
+                Panel(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Photo(
+                          url: r.photos.isEmpty ? null : r.photos.first.url,
+                          kind: ArtKind.tree,
+                          label: 'Foto ${activityNoun(r.activity).toLowerCase()}'),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('${activityNoun(r.activity)}, ${dateLabel(r.occurredAt)}', style: T.title),
+                    Text(reportHeadline(r), style: T.body),
+                    if (r.heightCm != null || r.diameterCm != null)
+                      Text(
+                          [
+                            if (r.heightCm != null) 'Tinggi ${num1(r.heightCm!)} cm',
+                            if (r.diameterCm != null) 'diameter batang ${num1(r.diameterCm!)} cm',
+                          ].join(', '),
+                          style: T.muted.copyWith(fontFeatures: tabular)),
+                    const SizedBox(height: 6),
+                    StatusBadge(reportStatusLabel(r.status), tone: r.status == 'APPROVED' ? Tone.good : Tone.neutral),
+                    if (r.recommendation != null)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('Saran pengelola: ${r.recommendation}', style: T.muted)),
+                  ]),
                 ),
             ]);
           },
@@ -292,6 +293,7 @@ class TreeMapScreen extends StatelessWidget {
     return AppPage(
       showBack: true,
       topLabel: 'Peta pohon',
+      wide: true,
       children: [
         Semantics(header: true, child: Text(investment.displayName, style: T.h1)),
         Loader<List<Tree>>(
@@ -299,7 +301,7 @@ class TreeMapScreen extends StatelessWidget {
           builder: (context, trees, _) {
             if (trees.isEmpty) return const EmptyState('Pohon muncul di sini setelah pembayaran diterima.');
             final placed = trees.where((t) => t.lat != null && t.lng != null).toList();
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            return TwoPane(first: [
               const SizedBox(height: 12),
               if (placed.isEmpty)
                 const Notice('Cultivator Online belum menandai letak pohon. Peta muncul setelah pohon ditanam dan ditandai.',
@@ -330,7 +332,7 @@ class TreeMapScreen extends StatelessWidget {
                     child: Text('${trees.length - placed.length} pohon belum ditandai letaknya.', style: T.muted),
                   ),
               ],
-              const SizedBox(height: 16),
+            ], second: [
               for (final t in trees)
                 ListRow(
                   leading: SizedBox(
@@ -433,6 +435,7 @@ class _PlantTabState extends State<PlantTab> {
     final api = AppScope.of(context).api;
     return AppPage(
       onRefresh: () async => _loader.currentState?.reload(),
+      wide: true,
       padBottom: false,
       sheet: false,
       children: [
@@ -447,32 +450,29 @@ class _PlantTabState extends State<PlantTab> {
             if (list.isEmpty) {
               return const EmptyState('Belum ada paket tanam yang dibuka. Coba lihat lagi nanti.', art: ArtKind.land);
             }
-            return Column(children: [
+            return AdaptiveGrid(children: [
               for (final p in list)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Panel(
-                    padding: const EdgeInsets.all(12),
-                    onTap: () async {
-                      final done = await Navigator.of(context)
-                          .push<bool>(MaterialPageRoute(builder: (_) => PlantFlow(package: p)));
-                      if (done == true) widget.onPlanted();
-                    },
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(
-                          width: 76,
-                          height: 76,
-                          child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}', radius: 12)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(p.displayName, style: T.title),
-                          Text('${rupiah(p.pricePerTree)} per pohon', style: T.strong.copyWith(fontFeatures: tabular)),
-                          Text('Sisa ${p.availableSlots} pohon${p.land.place.isEmpty ? '' : ', ${p.land.place}'}', style: T.muted),
-                        ]),
-                      ),
-                    ]),
-                  ),
+                Panel(
+                  padding: const EdgeInsets.all(12),
+                  onTap: () async {
+                    final done = await Navigator.of(context)
+                        .push<bool>(MaterialPageRoute(builder: (_) => PlantFlow(package: p)));
+                    if (done == true) widget.onPlanted();
+                  },
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                        width: 76,
+                        height: 76,
+                        child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}', radius: 12)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(p.displayName, style: T.title),
+                        Text('${rupiah(p.pricePerTree)} per pohon', style: T.strong.copyWith(fontFeatures: tabular)),
+                        Text('Sisa ${p.availableSlots} pohon${p.land.place.isEmpty ? '' : ', ${p.land.place}'}', style: T.muted),
+                      ]),
+                    ),
+                  ]),
                 ),
             ]);
           },
@@ -577,6 +577,7 @@ class _PlantFlowState extends State<PlantFlow> {
           showBack: true,
           onBack: _back,
           topLabel: label,
+          wide: _step == 0,
           scrollKey: ValueKey('langkah$_step'),
           bottom: bottom,
           children: children),
@@ -586,18 +587,20 @@ class _PlantFlowState extends State<PlantFlow> {
   (String, List<Widget>, Widget) _package() => (
         'Langkah 1 dari 3',
         [
-          AspectRatio(
-              aspectRatio: 16 / 9, child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}')),
-          const SizedBox(height: 16),
-          Semantics(header: true, child: Text(p.displayName, style: T.h1)),
-          if (p.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.description, style: T.body)),
-          InfoRow('Harga', '${rupiah(p.pricePerTree)} per pohon'),
-          InfoRow('Bagi hasil Anda', '${p.shareInvestorPct}%'),
-          if (p.species.harvestYearsMin > 0)
-            InfoRow('Perkiraan panen', '${p.species.harvestYearsMin} sampai ${p.species.harvestYearsMax} tahun'),
-          if (p.land.place.isNotEmpty) InfoRow('Lokasi', p.land.place),
-          if (p.farmerName.isNotEmpty) InfoRow('Cultivator Online', p.farmerName),
-          InfoRow('Sisa', '${p.availableSlots} pohon'),
+          TwoPane(first: [
+            AspectRatio(
+                aspectRatio: 16 / 9, child: Photo(url: p.species.imageUrl, kind: ArtKind.tree, label: 'Foto ${p.species.name}')),
+          ], second: [
+            Semantics(header: true, child: Text(p.displayName, style: T.h1)),
+            if (p.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.description, style: T.body)),
+            InfoRow('Harga', '${rupiah(p.pricePerTree)} per pohon'),
+            InfoRow('Bagi hasil Anda', '${p.shareInvestorPct}%'),
+            if (p.species.harvestYearsMin > 0)
+              InfoRow('Perkiraan panen', '${p.species.harvestYearsMin} sampai ${p.species.harvestYearsMax} tahun'),
+            if (p.land.place.isNotEmpty) InfoRow('Lokasi', p.land.place),
+            if (p.farmerName.isNotEmpty) InfoRow('Cultivator Online', p.farmerName),
+            InfoRow('Sisa', '${p.availableSlots} pohon'),
+          ]),
         ],
         PrimaryButton('Pilih paket ini', onPressed: () => setState(() => _step = 1)),
       );
