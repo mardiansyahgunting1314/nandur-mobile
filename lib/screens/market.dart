@@ -30,7 +30,7 @@ class _MarketTabState extends State<MarketTab> {
       children: [
         Semantics(header: true, child: const Text('Pasar', style: T.h1)),
         const SizedBox(height: 4),
-        const Text('Hasil panen langsung dari kebun petani.', style: T.body),
+        const Text('Hasil panen langsung dari kebun mitra.', style: T.body),
         const SizedBox(height: 16),
         Semantics(
           label: 'Cari hasil panen',
@@ -259,7 +259,7 @@ class _OrderRowState extends State<OrderRow> {
           style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: () => _act('complete',
               title: 'Barang sudah diterima?',
-              body: 'Setelah ini pesanan selesai dan hasil penjualan dibagikan ke petani dan penanam. Tidak bisa dibatalkan.',
+              body: 'Setelah ini pesanan selesai dan hasil penjualan dibagikan ke Cultivator Online dan penanam. Tidak bisa dibatalkan.',
               yes: 'Ya, sudah diterima',
               done: 'Pesanan selesai. Terima kasih.'),
           child: const Text('Barang sudah diterima'));

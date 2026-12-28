@@ -250,7 +250,7 @@ void main() {
       await type(tester, 'Kata sandi sekarang', 'lama12345');
       await tap(tester, find.text('Simpan kata sandi'));
       expect(server.lastChangePassword!['refreshToken'], tokens.value!.refresh);
-      expect(find.text('Verifikasi petani'), findsOneWidget, reason: 'kembali ke Akun, tetap masuk');
+      expect(find.text('Verifikasi Cultivator Online'), findsOneWidget, reason: 'kembali ke Akun, tetap masuk');
     });
   });
 
@@ -330,7 +330,7 @@ void main() {
       await start(tester, as: FakeServer.plainFarmer);
       await tap(tester, find.text('Akun'));
       expect(find.text('Belum diajukan'), findsOneWidget);
-      await tap(tester, find.text('Verifikasi petani'));
+      await tap(tester, find.text('Verifikasi Cultivator Online'));
       await type(tester, 'Nomor KTP (NIK)', '3300000000000001');
       await tap(tester, find.text('Kirim untuk diperiksa'));
       expect(find.text('Foto dulu KTP Anda.'), findsOneWidget);
@@ -443,7 +443,7 @@ void main() {
       await tap(tester, find.text('Diagnostik'));
       expect(find.text(appVersion), findsOneWidget);
       expect(find.text('${FakeServer.base}'), findsOneWidget);
-      expect(find.text('Petani'), findsOneWidget);
+      expect(find.text('Cultivator Online'), findsOneWidget);
       expect(find.textContaining('GET /tasks 200'), findsOneWidget);
       await accessible(tester);
       await tap(tester, find.text('Tes sambungan'));

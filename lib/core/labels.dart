@@ -33,7 +33,7 @@ String reportStatusLabel(String s) => const {
     'Sedang diproses';
 
 String roleLabel(String r) =>
-    const {'INVESTOR': 'Penanam', 'FARMER': 'Petani', 'BUYER': 'Pembeli', 'ADMIN': 'Pengelola'}[r] ?? 'Pengguna';
+    const {'INVESTOR': 'Penanam', 'FARMER': 'Cultivator Online', 'BUYER': 'Pembeli', 'ADMIN': 'Pengelola'}[r] ?? 'Pengguna';
 
 String treeStatusLabel(String s) => const {
       'PLANNED': 'Belum ditanam',
@@ -57,9 +57,9 @@ String investmentStatusLabel(String s) => const {
 
 /// Kalimat penjelas di bawah cincin.
 String investmentStageHint(String s) => const {
-      'PENDING_PAYMENT': 'Selesaikan pembayaran supaya petani bisa mulai.',
-      'FUNDED': 'Dana sudah masuk. Berikutnya petani menanam.',
-      'PLANTING': 'Petani sedang menanam pohon Anda.',
+      'PENDING_PAYMENT': 'Selesaikan pembayaran supaya Cultivator Online bisa mulai.',
+      'FUNDED': 'Dana sudah masuk. Berikutnya Cultivator Online menanam.',
+      'PLANTING': 'Cultivator Online sedang menanam pohon Anda.',
       'GROWING': 'Dana dan tanam selesai. Berikutnya panen.',
       'HARVESTED': 'Panen selesai. Berikutnya hasil dijual dan dibagi.',
       'COMPLETED': 'Semua tahap selesai, hasil sudah dibagikan.',

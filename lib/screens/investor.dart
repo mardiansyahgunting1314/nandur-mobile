@@ -85,7 +85,7 @@ class _MyTreesTabState extends State<MyTreesTab> {
         onRefresh: _load,
         children: [
           Semantics(header: true, child: const Text('Pohon saya', style: T.h1)),
-          const EmptyState('Anda belum punya pohon. Pilih paket tanam, petani yang menanam dan merawatnya.'),
+          const EmptyState('Anda belum punya pohon. Pilih paket tanam, Cultivator Online yang menanam dan merawatnya.'),
         ],
       );
     }
@@ -193,13 +193,13 @@ class InvestmentView extends StatelessWidget {
             builder: (context, reports, _) {
               if (reports.isEmpty) {
                 return const Panel(
-                    child: Text('Belum ada kabar dari petani. Kabar pertama muncul setelah pohon ditanam.', style: T.muted));
+                    child: Text('Belum ada kabar dari Cultivator Online. Kabar pertama muncul setelah pohon ditanam.', style: T.muted));
               }
               final r = reports.first;
               return Panel(
                 onTap: () => push(ReportFeedScreen(investment: i)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Kabar terbaru dari petani', style: T.label),
+                  const Text('Kabar terbaru dari Cultivator Online', style: T.label),
                   const SizedBox(height: 6),
                   Text(reportHeadline(r), style: T.body, maxLines: 4, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 6),
@@ -233,13 +233,13 @@ class ReportFeedScreen extends StatelessWidget {
     final api = AppScope.of(context).api;
     return AppPage(
       showBack: true,
-      topLabel: 'Kabar dari petani',
+      topLabel: 'Kabar dari Cultivator Online',
       children: [
         Semantics(header: true, child: Text(investment.displayName, style: T.h1)),
         Loader<List<Report>>(
           load: () async => (await api.list('/investments/${investment.id}/reports')).items.map(Report.new).toList(),
           builder: (context, list, _) {
-            if (list.isEmpty) return const EmptyState('Belum ada kabar dari petani.');
+            if (list.isEmpty) return const EmptyState('Belum ada kabar dari Cultivator Online.');
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final r in list)
                 Padding(
@@ -302,7 +302,7 @@ class TreeMapScreen extends StatelessWidget {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const SizedBox(height: 12),
               if (placed.isEmpty)
-                const Notice('Petani belum menandai letak pohon. Peta muncul setelah pohon ditanam dan ditandai.',
+                const Notice('Cultivator Online belum menandai letak pohon. Peta muncul setelah pohon ditanam dan ditandai.',
                     icon: Icons.location_off_outlined)
               else ...[
                 AspectRatio(
@@ -438,7 +438,7 @@ class _PlantTabState extends State<PlantTab> {
       children: [
         Semantics(header: true, child: const Text('Tanam pohon', style: T.h1)),
         const SizedBox(height: 4),
-        const Text('Pilih paket. Petani menanam dan merawat, Anda memantau dari sini.', style: T.body),
+        const Text('Pilih paket. Cultivator Online menanam dan merawat, Anda memantau dari sini.', style: T.body),
         Loader<List<Package>>(
           key: _loader,
           load: () async =>
@@ -596,7 +596,7 @@ class _PlantFlowState extends State<PlantFlow> {
           if (p.species.harvestYearsMin > 0)
             InfoRow('Perkiraan panen', '${p.species.harvestYearsMin} sampai ${p.species.harvestYearsMax} tahun'),
           if (p.land.place.isNotEmpty) InfoRow('Lokasi', p.land.place),
-          if (p.farmerName.isNotEmpty) InfoRow('Petani', p.farmerName),
+          if (p.farmerName.isNotEmpty) InfoRow('Cultivator Online', p.farmerName),
           InfoRow('Sisa', '${p.availableSlots} pohon'),
         ],
         PrimaryButton('Pilih paket ini', onPressed: () => setState(() => _step = 1)),
@@ -753,7 +753,7 @@ class _PayScreenState extends State<PayScreen> {
     final i = widget.investment;
     final ok = await confirm(context,
         title: 'Bayar ${rupiah(i.total)}?',
-        body: 'Ini simulasi, tidak ada uang yang berpindah. Setelah ini petani mendapat tugas menanam.',
+        body: 'Ini simulasi, tidak ada uang yang berpindah. Setelah ini Cultivator Online mendapat tugas menanam.',
         yes: 'Ya, bayar');
     if (!ok || !mounted) return;
     setState(() {
@@ -803,7 +803,7 @@ class _PayScreenState extends State<PayScreen> {
                 liveRegion: true,
                 child: const Text('Pembayaran diterima', style: T.h1, textAlign: TextAlign.center)),
             const SizedBox(height: 8),
-            Text('${i.shortName}. Petani akan mulai menanam, dan kabar pertama muncul di Pohon saya.',
+            Text('${i.shortName}. Cultivator Online akan mulai menanam, dan kabar pertama muncul di Pohon saya.',
                 style: T.muted, textAlign: TextAlign.center),
           ],
         ),
@@ -822,7 +822,7 @@ class _PayScreenState extends State<PayScreen> {
             icon: Icons.info_outline, iconColor: C.jati),
         const SizedBox(height: 12),
         const Text(
-            'Dana Anda dicatat sebagai dana titipan dan dicairkan ke petani bertahap, hanya setelah laporannya disetujui.',
+            'Dana Anda dicatat sebagai dana titipan dan dicairkan ke Cultivator Online bertahap, hanya setelah laporannya disetujui.',
             style: T.body),
         ErrorText(_error),
         Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: _cancel, child: const Text('Batalkan pesanan'))),

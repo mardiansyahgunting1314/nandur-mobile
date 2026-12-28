@@ -104,7 +104,7 @@ void main() {
       await tester.pump();
       expect(find.byType(OpeningScreen), findsOneWidget);
       expect(find.byType(NandurMark), findsOneWidget);
-      expect(find.text('Tanam pohon bersama petani'), findsOneWidget);
+      expect(find.text('Tanam pohon bersama Cultivator Online'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 950)); // paling lama sekitar 1 detik
       await tester.pumpAndSettle();
       expect(find.byType(OpeningScreen), findsNothing);
@@ -298,7 +298,7 @@ void main() {
     expect(server.reports, isEmpty, reason: 'laporan petani tidak dikirim oleh akun pembeli');
 
     await tap(tester, find.text('Akun'));
-    await tap(tester, find.text('Jadi Petani'));
+    await tap(tester, find.text('Jadi Cultivator Online'));
     await tester.pumpAndSettle();
     await queueOf(tester).syncNow(force: true);
     await tester.pumpAndSettle();

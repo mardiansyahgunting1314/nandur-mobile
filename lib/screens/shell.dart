@@ -223,7 +223,7 @@ class _AccountTabState extends State<AccountTab> {
         if (u.role == 'FARMER')
           ListRow(
               icon: Icons.verified_user_outlined,
-              title: 'Verifikasi petani',
+              title: 'Verifikasi Cultivator Online',
               subtitle: verificationLabel(u.verificationStatus),
               trailing: const Icon(Icons.chevron_right, color: C.lumut),
               onTap: () => _push(const VerificationScreen())),

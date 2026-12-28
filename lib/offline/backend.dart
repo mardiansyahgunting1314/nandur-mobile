@@ -104,6 +104,11 @@ class OfflineBackend {
         _saved = raw;
         // Data dari versi yang masih memakai email contoh lama.
         _t('users').firstWhere((u) => u['isDemo'] == true && u['role'] == 'INVESTOR')['email'] = _sharedEmail;
+        // Catatan bawaan sistem dari versi yang masih menyebut pelaksana budidaya "petani".
+        for (final l in _t('ledger')) {
+          final n = l['note'];
+          if (n is String) l['note'] = n.replaceFirst(RegExp(r'^Bagi hasil petani dari '), 'Bagi hasil Cultivator Online dari ');
+        }
         _store = store;
         return;
       } catch (_) {
@@ -986,7 +991,7 @@ class OfflineBackend {
       _ledger('PAYOUT_INVESTOR', part, orderId: o['id'], investmentId: i['id'], userId: i['investorId'], note: 'Bagi hasil penanam dari $label');
     }
     final farmer = (farmerPart ~/ denom).toInt();
-    _ledger('PAYOUT_FARMER', farmer, orderId: o['id'], userId: o['sellerId'], note: 'Bagi hasil petani dari $label');
+    _ledger('PAYOUT_FARMER', farmer, orderId: o['id'], userId: o['sellerId'], note: 'Bagi hasil Cultivator Online dari $label');
     _ledger('PAYOUT_PLATFORM', net - farmer - paid, orderId: o['id'], note: 'Bagian NANDUR dari $label (termasuk sisa pembulatan)');
 
     // Selesai bila semua panennya sudah habis terjual dan tidak ada pesanan yang masih berjalan.

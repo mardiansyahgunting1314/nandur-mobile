@@ -466,8 +466,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Semantics(header: true, child: const Text('Anda ingin apa?', style: T.h1)),
                 const SizedBox(height: 14),
                 _roleCard('INVESTOR', 'Menanam', 'Danai pohon dan pantau tumbuhnya.', Icons.eco_outlined),
-                _roleCard('FARMER', 'Mengelola kebun', 'Kerjakan tugas dan kirim laporan.', Icons.spa_outlined),
-                _roleCard('BUYER', 'Membeli hasil panen', 'Beli langsung dari petani.', Icons.storefront_outlined),
+                _roleCard('FARMER', 'Mengelola kebun', 'Kerjakan budidaya sebagai Cultivator Online. Petani pemilik lahan juga bisa.', Icons.spa_outlined),
+                _roleCard('BUYER', 'Membeli hasil panen', 'Beli langsung dari Cultivator Online.', Icons.storefront_outlined),
                 ErrorText(_error),
                 const SizedBox(height: 8),
                 PrimaryButton(

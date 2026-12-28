@@ -229,7 +229,7 @@ class _OpeningScreenState extends State<OpeningScreen> with SingleTickerProvider
                 const SizedBox(height: 12),
                 Opacity(
                   opacity: words,
-                  child: Text('Tanam pohon bersama petani', style: T.body.copyWith(color: C.putih)),
+                  child: Text('Tanam pohon bersama Cultivator Online', style: T.body.copyWith(color: C.putih)),
                 ),
               ],
             );

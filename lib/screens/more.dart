@@ -465,7 +465,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
       thick: true,
       bottom: canSend ? PrimaryButton('Kirim untuk diperiksa', busy: _busy, onPressed: _send) : null,
       children: [
-        Semantics(header: true, child: const Text('Verifikasi petani', style: T.h1)),
+        Semantics(header: true, child: const Text('Verifikasi Cultivator Online', style: T.h1)),
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerLeft, child: StatusBadge(verificationLabel(status), tone: _statusTone(status))),
         const SizedBox(height: 12),
@@ -513,7 +513,7 @@ class _DemandsScreenState extends State<DemandsScreen> {
   Future<void> _add() async {
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const DemandForm()));
     if (ok == true && mounted) {
-      toast(context, 'Permintaan sudah dipasang. Petani bisa melihatnya.');
+      toast(context, 'Permintaan sudah dipasang. Cultivator Online bisa melihatnya.');
       _loader.currentState?.reload();
     }
   }
@@ -521,7 +521,7 @@ class _DemandsScreenState extends State<DemandsScreen> {
   Future<void> _close(Demand d) async {
     final ok = await confirm(context,
         title: 'Tutup permintaan ini?',
-        body: 'Permintaan ${d.commodity} tidak akan terlihat lagi oleh petani. Ini tidak bisa dibuka kembali.',
+        body: 'Permintaan ${d.commodity} tidak akan terlihat lagi oleh Cultivator Online. Ini tidak bisa dibuka kembali.',
         yes: 'Tutup permintaan');
     if (!ok || !mounted) return;
     try {
@@ -546,7 +546,7 @@ class _DemandsScreenState extends State<DemandsScreen> {
         const SizedBox(height: 4),
         Text(
             buyer
-                ? 'Tulis hasil panen yang Anda cari. Petani yang punya bisa menjualnya di Pasar.'
+                ? 'Tulis hasil panen yang Anda cari. Cultivator Online yang punya bisa menjualnya di Pasar.'
                 : 'Ini yang sedang dicari pembeli. Punya hasilnya? Catat panen, lalu jual di Pasar.',
             style: T.muted),
         Loader<List<Demand>>(
